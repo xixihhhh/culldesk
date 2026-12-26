@@ -17,6 +17,11 @@ import {
   mapKeyboardShortcutToAction,
   triageReducer,
 } from './engine/triage';
+import {
+  extractImagesFromClipboard,
+  isEditableEventTarget,
+  registerLaunchQueueConsumer,
+} from './engine/webview';
 import type { LoupeZoom, ViewMode } from './engine/types';
 import { TRANSLATIONS, type Locale } from './i18n/translations';
 import {
@@ -46,6 +51,7 @@ import { PrivacyAuditPill } from './ui/PrivacyAuditPill';
 import { usePwaInstall } from './ui/pwa';
 import { ShortcutsModal } from './ui/ShortcutsModal';
 import { SingleStage } from './ui/SingleStage';
+import { WebViewGuardBanner } from './ui/WebViewGuardBanner';
 
 const PREFS_KEY = 'culldesk_prefs_v1';
 
@@ -114,9 +120,15 @@ export function App() {
   });
   const [isDemoMode, setIsDemoMode] = useState(true);
   const [loadWarningMsg, setLoadWarningMsg] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
   const [mobilePane, setMobilePane] = useState<'stacks' | 'stage' | 'inspector'>('stage');
 
   const t = TRANSLATIONS[locale];
+
+  const showToast = useCallback((msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast((cur) => (cur === msg ? null : cur)), 2800);
+  }, []);
 
   // Sync HTML data-theme attribute & persist darkroom preferences locally
   useEffect(() => {
@@ -209,7 +221,7 @@ export function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [state.selectedPhotoId]);
 
-  const handleLoadFiles = useCallback(async (files: File[]) => {
+  const handleLoadFiles = useCallback(async (files: File[], successToast?: string) => {
     if (files.length === 0) return;
     setLoadWarningMsg(null);
     setProgress({ active: true, done: 0, total: files.length, name: files[0].name });
@@ -237,11 +249,40 @@ export function App() {
         dispatch({ type: 'LOAD_SESSION', photos: result.photos, stacks: result.stacks });
         setIsDemoMode(false);
         setMobilePane('stage');
+        if (successToast) {
+          showToast(successToast);
+        }
       }
     } finally {
       setProgress({ active: false, done: 0, total: 0, name: '' });
     }
-  }, [locale]);
+  }, [locale, showToast]);
+
+  // PWA File Handling API (`window.launchQueue`) consumer for image/*, .heic, .heif
+  const launchLoadRef = useRef(handleLoadFiles);
+  useEffect(() => {
+    launchLoadRef.current = handleLoadFiles;
+  }, [handleLoadFiles]);
+
+  useEffect(() => {
+    registerLaunchQueueConsumer(async (launchedFiles) => {
+      await launchLoadRef.current(launchedFiles, t.launchQueueLoadedToast(launchedFiles.length));
+    });
+  }, [t]);
+
+  // Global Ctrl+V / Cmd+V paste support for clipboard images (skipping focused text inputs)
+  useEffect(() => {
+    const onPaste = (event: ClipboardEvent) => {
+      if (isEditableEventTarget(event.target)) return;
+      const pastedImages = extractImagesFromClipboard(event.clipboardData);
+      if (pastedImages.length === 0) return;
+      event.preventDefault();
+      void handleLoadFiles(pastedImages, t.pasteLoadedToast(pastedImages.length));
+    };
+
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  }, [handleLoadFiles, t]);
 
   const handleOpenFolder = async () => {
     try {
@@ -428,6 +469,13 @@ export function App() {
           e.target.value = '';
           void handleLoadFiles(files);
         }}
+      />
+
+      {/* In-App WebView Guard Banner (WeChat / XHS / QQ / Weibo / Lark) */}
+      <WebViewGuardBanner
+        locale={locale}
+        t={t}
+        onCopied={() => showToast(t.webviewLinkCopiedToast)}
       />
 
       {/* Top Darkroom Precision Toolbar */}
@@ -996,6 +1044,12 @@ export function App() {
               {progress.done} / {progress.total} · {progress.name}
             </span>
           </div>
+        </div>
+      )}
+      {/* Darkroom Floating Toast */}
+      {toast && (
+        <div className="darkroom-toast mono" role="status" aria-live="polite" data-testid="culldesk-toast">
+          {toast}
         </div>
       )}
     </div>

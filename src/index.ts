@@ -11,4 +11,5 @@ export * from './engine/filter';
 export * from './engine/slimmer-preview';
 export * from './engine/heic';
 export * from './engine/privacy-audit';
+export * from './engine/webview';
 export * from './cli/scanner';

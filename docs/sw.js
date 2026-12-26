@@ -1,4 +1,4 @@
-const CACHE_NAME = 'culldesk-pwa-v0.3.0';
+const CACHE_NAME = 'culldesk-pwa-v0.3.1';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -6,6 +6,7 @@ const CORE_ASSETS = [
   './app/index.js',
   './app/index.css',
   './app/analysis.worker.js',
+  './app/libheif-bundle.js',
   './assets/icon-192.png',
   './assets/icon-512.png',
 ];
@@ -74,7 +75,12 @@ self.addEventListener('fetch', (event) => {
           }
           return response;
         })
-        .catch(() => caches.match('./index.html'));
+        .catch(() => {
+          if (request.mode === 'navigate') {
+            return caches.match('./index.html');
+          }
+          return new Response('Offline', { status: 503, statusText: 'Offline' });
+        });
     }),
   );
 });

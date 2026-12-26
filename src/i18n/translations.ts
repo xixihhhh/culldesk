@@ -117,6 +117,13 @@ export interface Translations {
   mobileNavCompare: string;
   mobileNavInfo: string;
   mobileNavExport: string;
+  webviewBannerLabel: string;
+  webviewCopyLink: string;
+  webviewCopied: string;
+  webviewDismiss: string;
+  webviewLinkCopiedToast: string;
+  pasteLoadedToast: (count: number) => string;
+  launchQueueLoadedToast: (count: number) => string;
 }
 
 export const TRANSLATIONS: Record<Locale, Translations> = {
@@ -249,6 +256,15 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     mobileNavCompare: 'Loupe',
     mobileNavInfo: 'Info',
     mobileNavExport: 'Export',
+    webviewBannerLabel: 'In-App Browser Notice',
+    webviewCopyLink: 'Copy Link',
+    webviewCopied: 'Copied',
+    webviewDismiss: 'Dismiss browser notice',
+    webviewLinkCopiedToast: 'Link copied — paste into your system browser',
+    pasteLoadedToast: (count: number) =>
+      `Pasted ${count} clipboard image${count === 1 ? '' : 's'} into light-table (RAM only)`,
+    launchQueueLoadedToast: (count: number) =>
+      `Opened ${count} photo${count === 1 ? '' : 's'} via PWA File Handler (RAM only)`,
   },
   zh: {
     brandName: 'CullDesk 挑片台',
@@ -379,5 +395,14 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     mobileNavCompare: '对比',
     mobileNavInfo: '指标',
     mobileNavExport: '导出',
+    webviewBannerLabel: '内置浏览器提示',
+    webviewCopyLink: '复制链接',
+    webviewCopied: '已复制',
+    webviewDismiss: '关闭提示',
+    webviewLinkCopiedToast: '链接已复制，请粘贴到系统浏览器打开',
+    pasteLoadedToast: (count: number) =>
+      `已从剪贴板导入 ${count} 张图片到挑片台（仅本地内存）`,
+    launchQueueLoadedToast: (count: number) =>
+      `已通过系统文件关联打开 ${count} 张本地照片（零上传）`,
   },
 };

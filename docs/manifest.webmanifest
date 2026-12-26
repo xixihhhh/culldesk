@@ -9,6 +9,16 @@
   "background_color": "#0B0B0C",
   "theme_color": "#0B0B0C",
   "categories": ["photography", "utilities", "productivity"],
+  "file_handlers": [
+    {
+      "action": "./",
+      "accept": {
+        "image/*": [".jpg", ".jpeg", ".png", ".webp", ".avif", ".gif", ".bmp", ".heic", ".heif"],
+        "image/heic": [".heic"],
+        "image/heif": [".heif"]
+      }
+    }
+  ],
   "icons": [
     {
       "src": "./assets/icon-192.png",
