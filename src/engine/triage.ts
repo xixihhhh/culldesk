@@ -18,6 +18,7 @@ export interface TriageState {
   loupeOpen: boolean;
   loupeZoom: LoupeZoom;
   loupeCenter: { x: number; y: number };
+  blinkiesEnabled: boolean;
 }
 
 export type TriageAction =
@@ -31,6 +32,8 @@ export type TriageAction =
   | { type: 'SET_VIEW'; viewMode: ViewMode }
   | { type: 'TOGGLE_COMPARE' }
   | { type: 'TOGGLE_LOUPE' }
+  | { type: 'TOGGLE_BLINKIES' }
+  | { type: 'SET_BLINKIES'; enabled: boolean }
   | { type: 'SET_LOUPE_ZOOM'; zoom: LoupeZoom }
   | { type: 'SET_LOUPE_CENTER'; x: number; y: number }
   | { type: 'SNAP_TO_SUBJECT' }
@@ -61,6 +64,7 @@ export function createInitialTriageState(
     loupeCenter: firstPhoto
       ? { x: firstPhoto.metrics.focalPoint.x, y: firstPhoto.metrics.focalPoint.y }
       : { x: 0.5, y: 0.42 },
+    blinkiesEnabled: false,
   };
 }
 
@@ -205,6 +209,18 @@ export function triageReducer(state: TriageState, action: TriageAction): TriageS
         loupeOpen: !state.loupeOpen,
       };
 
+    case 'TOGGLE_BLINKIES':
+      return {
+        ...state,
+        blinkiesEnabled: !state.blinkiesEnabled,
+      };
+
+    case 'SET_BLINKIES':
+      return {
+        ...state,
+        blinkiesEnabled: action.enabled,
+      };
+
     case 'SET_LOUPE_ZOOM':
       return {
         ...state,
@@ -316,6 +332,9 @@ export function mapKeyboardShortcutToAction(
   }
   if (lower === 'e') {
     return { type: 'SET_VIEW', viewMode: 'export' };
+  }
+  if (lower === 'h') {
+    return { type: 'TOGGLE_BLINKIES' };
   }
   if (key === ' ') {
     return { type: 'TOGGLE_LOUPE' };

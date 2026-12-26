@@ -1,0 +1,29 @@
+# CullDesk (挑片台) v0.2.0
+
+> 100% local-first, offline-installable PWA & CLI burst photo culler, 200% synchronized multi-photo eye loupe, real-time exposure clipping overlay ("Blinkies"), EXIF search & filter, and visually-lossless WebP/JPEG storage slimmer — free MIT alternative to AfterShoot & Narrative Select with zero cloud uploads.
+
+## Live Offline PWA & Links
+- Live Offline Web Studio (PWA): https://xixihhhh.github.io/culldesk/
+- GitHub Repository: https://github.com/xixihhhh/culldesk
+- Releases & Tarballs: https://github.com/xixihhhh/culldesk/releases
+- Chinese Documentation: https://github.com/xixihhhh/culldesk/blob/main/README.zh-CN.md
+
+## Core Capabilities
+- **Deterministic Local Computer Vision (`src/engine/`)**: 64-bit perceptual dHash + 48-bin RGB color histogram + EXIF timestamp burst clustering; subject/portrait eye-weighted Laplacian variance with directional motion-blur damping; Tenengrad Sobel edge crispness; 256-bin RGB+Luminance exposure audit.
+- **200% / 400% Synchronized Multi-Photo Eye Loupe**: Compare 2–4 burst frames side-by-side with 60fps locked sub-pixel panning, auto-snap to eyes/subject, and clickable mini-map insets.
+- **Real-Time Exposure Clipping Overlay ("Blinkies", `H`)**: Pixel-exact blown-highlight vermilion (`>=252`) and crushed-shadow steel-blue (`<=3`) overlay synchronized across both single view and 200% Sync Eye Loupe.
+- **EXIF Filter & Search Bar**: Filter local galleries by filename/notes query, Camera body, Lens, Aperture, Flag (`Pick/Reject/Unflagged/Crowns`), Star Rating (`1-5★`), and Sharpness threshold.
+- **Interactive 200% Before/After Storage Slimmer Split Preview**: Drag-compare Original vs live RAM-encoded WebP/JPEG at 200% with real PSNR (dB) and exact KB/% savings before batch exporting ZIPs.
+- **Non-Destructive Safe Triage**: Never deletes originals. Exports Adobe Lightroom `.xmp` sidecars, CSV/JSON optical audits, ZIP archives, and OS-native `move-rejects.sh` / `move-rejects.bat` cleanup scripts.
+- **True Offline PWA**: Installable desktop/mobile web app with cache-first Service Worker (`sw.js`) and zero analytics or network uploads.
+
+## CLI Quickstart (Node.js >= 20)
+- `npx culldesk demo ./sample-trip` — generate 12 realistic multi-burst JPEG samples
+- `npx culldesk scan ./trip-photos/` — cluster bursts, score sharpness & exposure locally
+- `npx culldesk scan ./trip-photos/ --json ./audit.json --generate-script ./move-rejects.sh`
+- `npx culldesk scan ./trip-photos/ --move-rejects ./trip-photos/_culldesk_rejects --dry-run`
+
+## Keyboard Shortcuts
+- `P` Pick · `X` Reject · `U` Clear · `1-5` Star Rating (`0` clears)
+- `J`/`→` Next · `K`/`←` Previous · `C` 200% Sync Eye Loupe · `Space` Single 200% Loupe
+- `H` Exposure Clipping Blinkies (`>=252` / `<=3`) · `G` Stacks · `E` Export & Slim · `?` Shortcuts

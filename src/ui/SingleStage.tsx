@@ -1,7 +1,15 @@
 import { useState } from 'react';
 import type { BurstStack, FlagStatus, PhotoRecord } from '../engine/types';
 import type { Locale, Translations } from '../i18n/translations';
-import { IconCheck, IconClose, IconCompare, IconCrosshair, IconCrown, IconLoupe } from './icons';
+import {
+  IconBlinkies,
+  IconCheck,
+  IconClose,
+  IconCompare,
+  IconCrosshair,
+  IconCrown,
+  IconLoupe,
+} from './icons';
 
 interface SingleStageProps {
   stack: BurstStack | null;
@@ -9,12 +17,15 @@ interface SingleStageProps {
   filmstripPhotos: PhotoRecord[];
   loupeOpen: boolean;
   loupeCenter: { x: number; y: number };
+  blinkiesEnabled: boolean;
+  clippingUrl: string | null;
   locale: Locale;
   t: Translations;
   onSelectPhoto: (photoId: string) => void;
   onSetFlag: (photoId: string, flag: FlagStatus) => void;
   onOpenCompare: () => void;
   onToggleLoupe: () => void;
+  onToggleBlinkies: () => void;
   onSetLoupeCenter: (x: number, y: number) => void;
   onResetFilter: () => void;
 }
@@ -25,12 +36,15 @@ export function SingleStage({
   filmstripPhotos,
   loupeOpen,
   loupeCenter,
+  blinkiesEnabled,
+  clippingUrl,
   locale,
   t,
   onSelectPhoto,
   onSetFlag,
   onOpenCompare,
   onToggleLoupe,
+  onToggleBlinkies,
   onSetLoupeCenter,
   onResetFilter,
 }: SingleStageProps) {
@@ -88,6 +102,17 @@ export function SingleStage({
         </div>
 
         <div className="stage-sub-right">
+          <button
+            type="button"
+            className={`btn-ghost btn-sm ${blinkiesEnabled ? 'is-blinkies' : ''}`}
+            onClick={onToggleBlinkies}
+            title={t.blinkiesLegend}
+          >
+            <IconBlinkies className="icon-14" />
+            <span>{t.blinkiesToggle}</span>
+            <kbd className="kbd-dim">H</kbd>
+          </button>
+
           <button
             type="button"
             className={`btn-ghost btn-sm ${showAfZone ? 'is-active' : ''}`}
@@ -153,6 +178,37 @@ export function SingleStage({
             />
           )}
 
+          {/* Pixel-Exact Exposure Clipping Overlay ("Blinkies") */}
+          {blinkiesEnabled && clippingUrl && (
+            <img
+              src={clippingUrl}
+              alt=""
+              aria-hidden="true"
+              draggable={false}
+              className="single-photo-img clipping-overlay-img"
+              style={
+                loupeOpen
+                  ? {
+                      position: 'absolute',
+                      left: '50%',
+                      top: '50%',
+                      width: '235%',
+                      height: 'auto',
+                      maxWidth: 'none',
+                      maxHeight: 'none',
+                      transform: `translate(${-loupeCenter.x * 100}%, ${-loupeCenter.y * 100}%)`,
+                    }
+                  : {
+                      position: 'absolute',
+                      inset: 0,
+                      width: '100%',
+                      height: '100%',
+                      objectFit: 'contain',
+                    }
+              }
+            />
+          )}
+
           {/* Detected Subject / Portrait Eye AF Box */}
           {!loupeOpen && showAfZone && (
             <div
@@ -195,6 +251,7 @@ export function SingleStage({
               </span>
             )}
             {loupeOpen && <span className="status-tag tag-loupe mono">200% LOUPE</span>}
+            {blinkiesEnabled && <span className="status-tag tag-blinkies mono">{t.blinkiesLegend}</span>}
           </div>
 
           {selectedPhoto.rating > 0 && (

@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import type { BurstStack, FlagStatus, LoupeZoom, PhotoRecord } from '../engine/types';
 import type { Locale, Translations } from '../i18n/translations';
-import { IconCheck, IconClose, IconCrosshair, IconCrown } from './icons';
+import { IconBlinkies, IconCheck, IconClose, IconCrosshair, IconCrown } from './icons';
 
 interface CompareLoupeProps {
   stack: BurstStack | null;
@@ -9,6 +9,8 @@ interface CompareLoupeProps {
   selectedPhotoId: string | null;
   loupeZoom: LoupeZoom;
   loupeCenter: { x: number; y: number };
+  blinkiesEnabled: boolean;
+  clippingUrls: Record<string, string>;
   locale: Locale;
   t: Translations;
   onSelectPhoto: (photoId: string) => void;
@@ -16,6 +18,7 @@ interface CompareLoupeProps {
   onSetZoom: (zoom: LoupeZoom) => void;
   onSetCenter: (x: number, y: number) => void;
   onSnapToSubject: () => void;
+  onToggleBlinkies: () => void;
 }
 
 function getScoreTone(score: number, hasCriticalIssue: boolean): 'high' | 'mid' | 'low' {
@@ -30,6 +33,8 @@ export function CompareLoupe({
   selectedPhotoId,
   loupeZoom,
   loupeCenter,
+  blinkiesEnabled,
+  clippingUrls,
   locale,
   t,
   onSelectPhoto,
@@ -37,6 +42,7 @@ export function CompareLoupe({
   onSetZoom,
   onSetCenter,
   onSnapToSubject,
+  onToggleBlinkies,
 }: CompareLoupeProps) {
   const dragRef = useRef<{
     active: boolean;
@@ -145,12 +151,29 @@ export function CompareLoupe({
           </span>
           <span className="sub-title">{stackTitle}</span>
           <span className="sub-meta mono">
-            {compareFrames.length} {t.framesUnit} · X {Math.round(loupeCenter.x * 100)}% · Y{' '}
-            {Math.round(loupeCenter.y * 100)}%
+            {compareFrames.length} · {Math.round(loupeCenter.x * 100)}%,{Math.round(loupeCenter.y * 100)}%
           </span>
         </div>
 
         <div className="stage-sub-right">
+          {blinkiesEnabled && (
+            <span className="blinkies-legend-pill mono" aria-live="polite">
+              <span className="blinkies-dot-hi" />≥252
+              <span className="blinkies-dot-sh" />≤3
+            </span>
+          )}
+
+          <button
+            type="button"
+            className={`btn-ghost btn-sm ${blinkiesEnabled ? 'is-blinkies' : ''}`}
+            onClick={onToggleBlinkies}
+            title={t.blinkiesLegend}
+          >
+            <IconBlinkies className="icon-14" />
+            <span>{t.blinkiesToggle}</span>
+            <kbd className="kbd-dim">H</kbd>
+          </button>
+
           <button
             type="button"
             className="btn-ghost btn-sm"
@@ -217,6 +240,33 @@ export function CompareLoupe({
                             height: '100%',
                             objectFit: 'contain',
                             position: 'static',
+                            transform: 'none',
+                          }
+                        : {
+                            width: isPortraitAspect ? 'auto' : `${renderScale * 100}%`,
+                            height: isPortraitAspect ? `${renderScale * 100}%` : 'auto',
+                            transform: `translate(${-loupeCenter.x * 100}%, ${-loupeCenter.y * 100}%)`,
+                          }
+                    }
+                  />
+                )}
+
+                {/* Pixel-locked Blinkies Clipping Overlay synchronized with zoom & pan */}
+                {blinkiesEnabled && clippingUrls[photo.id] && (
+                  <img
+                    src={clippingUrls[photo.id]}
+                    alt=""
+                    aria-hidden="true"
+                    draggable={false}
+                    className="compare-img clipping-overlay-img"
+                    style={
+                      loupeZoom === 1
+                        ? {
+                            width: '100%',
+                            height: '100%',
+                            objectFit: 'contain',
+                            left: 0,
+                            top: 0,
                             transform: 'none',
                           }
                         : {

@@ -1,0 +1,26 @@
+{
+  "name": "CullDesk — Local-First Offline Burst Photo Culler & Sync Eye Loupe",
+  "short_name": "CullDesk",
+  "description": "100% local-first offline AI burst photo culler, 200% synchronized eye loupe, exposure clipping blinkies, EXIF search, and lossless WebP storage slimmer.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#0B0B0C",
+  "theme_color": "#0B0B0C",
+  "categories": ["photography", "utilities", "productivity"],
+  "icons": [
+    {
+      "src": "./assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -21,9 +21,13 @@
 
 ---
 
-**CullDesk** is a free, open-source, zero-upload alternative to **AfterShoot ($120/yr)** and **Narrative Select ($180/yr)**. Drop a local trip or portrait folder into the browser — or run `npx culldesk scan ./trip-photos/` from your terminal — to automatically fold continuous burst shots into stacks, mathematically crown the razor-sharp winner in every burst, compare eyes side-by-side at **200% / 400% synchronized zoom**, and reclaim gigabytes safely without ever uploading private photos to the cloud.
+**CullDesk** is a free, open-source, **installable offline PWA** and zero-upload alternative to **AfterShoot ($120/yr)** and **Narrative Select ($180/yr)**. Drop a local trip or portrait folder into the browser — or run `npx culldesk scan ./trip-photos/` from your terminal — to automatically fold continuous burst shots into stacks, mathematically crown the razor-sharp winner in every burst, inspect eyes side-by-side at **200% / 400% synchronized zoom** with **real-time exposure clipping blinkies (`H`)**, filter by **EXIF camera/lens/aperture/sharpness**, and inspect **200% Before/After WebP compression** locally without ever uploading private photos to the cloud.
 
-### Synchronized 200% Multi-Photo Eye Loupe & Burst Culling
+### Interactive Demo — 200% Sync Eye Loupe, Blinkies (`H`) & 60fps `P/X` Culling
+
+![CullDesk v0.2.0 Live Interactive Demo](docs/assets/demo.gif)
+
+### Synchronized 200% Multi-Photo Eye Loupe, Blinkies & EXIF Filter
 
 ![CullDesk Synchronized 200% Eye Loupe & Burst Culling Darkroom](docs/assets/culldesk-compare-loupe.png)
 
@@ -42,12 +46,14 @@
 | Capability | CullDesk (MIT) | AfterShoot ($120/yr) | Narrative Select ($180/yr) |
 | --- | :---: | :---: | :---: |
 | **Price** | **Free forever** | $120 / yr | $180 / yr |
-| **Zero-Install Offline Web Studio** | **Yes** (`docs/` on GitHub Pages) | Desktop only | Desktop only |
+| **Zero-Install Offline Web Studio (PWA)** | **Yes** (Installable Offline PWA + `sw.js`) | Desktop only | Desktop only |
 | **Zero Cloud Upload (100% Local RAM)** | **Yes** (Browser RAM + Web Worker) | Local app | Account + cloud sync |
 | **Auto Burst Stacking & Crown Pick** | **64-bit dHash + Laplacian + Tenengrad** | Yes | Yes |
 | **Synchronized 200% / 400% Eye Loupe** | **2–4 frames locked sub-pixel pan** | Limited | Face zoom |
+| **Real-Time Exposure Clipping Blinkies (`H`)** | **Pixel-exact `>=252` vermilion / `<=3` steel-blue** | No | No |
+| **EXIF Search & Sharpness Filter Bar** | **Camera / Lens / f-stop / Flag / ★ / Sharpness** | Limited | Limited |
+| **Smart Storage Slimmer + 200% Split Preview** | **Live RAM WebP/JPEG split + PSNR (dB)** | No | No |
 | **Safe Non-Destructive Cleanup Scripts** | **`.sh` / `.bat` + `_culldesk_rejects/`** | Catalog flags | Catalog flags |
-| **Smart Storage Slimmer (WebP / JPEG)** | **Built-in exact MB / % saved** | No | No |
 | **Cross-Platform Batch CLI** | **`npx culldesk scan ./photos/`** | No | No |
 
 ---
@@ -63,9 +69,12 @@
   - **Composite Crown Pick Score (0–100)**: Automatically crowns `#1` in every burst stack.
 - **Zero-Dependency EXIF Parser (`src/engine/exif.ts`)**: Extracts Camera Make/Model, `DateTimeOriginal`, Aperture, Shutter Speed, ISO, Focal Length, and dimensions directly from JPEG APP1 TIFF headers (little-endian & big-endian) and PNG `IHDR`.
 
-### 2. Synchronized 1:1 / 2:1 / 4:1 Multi-Photo Eye Loupe (`src/ui/CompareLoupe.tsx`)
+### 2. Synchronized 200% Eye Loupe, Blinkies (`H`) & EXIF Filter Bar
 - Inspect 2–4 shots from any burst stack side-by-side in a color-neutral Leica/Capture One darkroom (`#0B0B0C` Obsidian default + `#F7F6F2` Gallery Light toggle).
 - Dragging or clicking **any pane** pans **every pane synchronously** at 60fps onto identical coordinates — with **1-click Auto-Snap to Eye / Subject** and interactive mini-map navigator insets.
+- **Real-Time Exposure Clipping Overlay ("Blinkies", shortcut `H`)**: Pixel-exact blown-highlight vermilion (`>=252`) and crushed-shadow steel-blue (`<=3`) mask synchronized across both single view and 200% Compare Loupe.
+- **EXIF Filter & Search Bar**: Instantly filter large shoots by filename/issue search, Camera body, Lens, Aperture, Flag (`Pick/Reject/Unflagged/Crowns`), Star Rating (`1–5★`), and minimum Sharpness threshold.
+- **Installable Offline PWA**: Click **Install Offline App** in the header to install CullDesk locally with a cache-first Service Worker (`sw.js`) for 100% airplane-mode culling.
 
 ### 3. 60fps Keyboard Triage & Safe Storage Recovery
 - Instant Lightroom / Photo Mechanic muscle memory:
@@ -78,13 +87,14 @@
 | `J` / `→` | Next photo |
 | `K` / `←` | Previous photo |
 | `C` | Toggle **Synchronized Compare Loupe** for current Burst Stack |
+| `H` | Toggle **Exposure Clipping Blinkies** (`>=252` vermilion / `<=3` steel-blue) |
 | `Space` | Toggle **200% Single-Frame Loupe** |
 | `1` – `5` | Assign 1–5 Star rating (`0` clears) |
 | `G` / `E` | Switch between **Stacks** and **Export & Slim** |
 
 - **Non-Destructive Safe Triage & Multi-Format Export**: Never deletes originals. Export Picks as `.zip` or directly into a local folder via File System Access API, export **Adobe Lightroom / Capture One `.xmp` sidecars**, download **CSV / JSON optical audit reports**, or generate OS-native `move-rejects.sh` (macOS/Linux) / `move-rejects.bat` (Windows) scripts that move rejects into `./_culldesk_rejects/`.
 - **Live Engine Tuning & Local Persistence**: Fine-tune 64-bit `dHash` burst tolerance, burst time window, and auto-cull score thresholds in real time with `Portrait` / `Street` / `Landscape` presets, `?` keyboard shortcuts modal, and automatic `localStorage` preference persistence.
-- **Smart Storage Slimmer**: Re-encodes oversized camera JPEGs to visually-lossless WebP/JPEG in local browser RAM with exact **MB & % Storage Saved** verification.
+- **Interactive 200% Before/After Smart Storage Slimmer**: Re-encode oversized camera JPEGs to visually-lossless WebP/JPEG in local browser RAM, drag-inspect compressed pixels at 200% next to the original with live **PSNR (dB)** telemetry, and verify exact **MB & % Storage Saved** before batch exporting.
 
 ### 4. Built-in 12-Shot Multi-Burst Sample Gallery
 Open the [Live Offline Web Studio](https://xixihhhh.github.io/culldesk/) with zero setup: 12 procedurally rendered high-detail editorial samples across 3 burst stacks (**Street Portrait**, **Tokyo Night Architecture**, **Golden Hour Alpine**) showcase real optical motion blur, Gaussian defocus, and highlight clipping immediately.
@@ -128,7 +138,7 @@ npm install
 npm run dev        # Start Vite dev server
 npm run typecheck  # Strict TypeScript check
 npm run build      # Build CLI (dist/) + Offline Web Studio (docs/)
-npm test           # Run 48 Vitest unit & CLI integration tests
+npm test           # Run 56 Vitest unit & CLI integration tests
 ```
 
 ## License

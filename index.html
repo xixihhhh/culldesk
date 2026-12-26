@@ -3,22 +3,76 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>CullDesk — Local-First Offline AI Burst Photo Culler & Sync Eye Loupe</title>
+    <title>CullDesk — Local-First Offline AI Burst Photo Culler &amp; Sync Eye Loupe</title>
     <meta
       name="description"
-      content="100% local-first offline AI burst photo culler, synchronized 1:1/2:1 eye loupe, and lossless storage slimmer. Zero cloud upload. Free alternative to AfterShoot & Narrative Select."
+      content="100% local-first offline PWA &amp; CLI burst photo culler, 200% synchronized eye loupe, exposure clipping blinkies (H), EXIF search &amp; filter, and lossless WebP storage slimmer. Zero cloud upload."
     />
-    <meta property="og:title" content="CullDesk — Offline Burst Photo Culler & Sync Eye Loupe" />
+    <meta name="theme-color" content="#0B0B0C" />
+    <link rel="canonical" href="https://xixihhhh.github.io/culldesk/" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./assets/icon-192.png" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://xixihhhh.github.io/culldesk/" />
+    <meta property="og:title" content="CullDesk — Offline Burst Photo Culler, Blinkies &amp; 200% Sync Eye Loupe" />
     <meta
       property="og:description"
-      content="Automatically stack burst shots, crown the sharpest frame, inspect eyes at 200% synchronized zoom, and slim storage locally with zero cloud upload."
+      content="Auto-stack bursts, crown the sharpest frame, inspect eyes at 200% synchronized zoom with live clipping blinkies, filter by EXIF, and slim storage locally with zero cloud upload."
     />
-    <meta property="og:image" content="./assets/social-preview.png" />
+    <meta property="og:image" content="https://xixihhhh.github.io/culldesk/assets/social-preview.png" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta property="og:image:alt" content="CullDesk 200% Synchronized Eye Loupe and Burst Photo Culler Darkroom" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="CullDesk — Local-First Offline Burst Photo Culler &amp; Sync Eye Loupe" />
+    <meta
+      name="twitter:description"
+      content="100% offline installable PWA &amp; CLI burst photo culler with 200% Sync Eye Loupe, Blinkies (H), EXIF filter, and 200% Before/After WebP storage slimmer."
+    />
+    <meta name="twitter:image" content="https://xixihhhh.github.io/culldesk/assets/social-preview.png" />
+
     <link
       rel="icon"
       type="image/svg+xml"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230B0B0C'/%3E%3Ccircle cx='16' cy='16' r='10.5' fill='none' stroke='%23F4F4F5' stroke-width='1.6'/%3E%3Ccircle cx='16' cy='16' r='4.2' fill='none' stroke='%23A1A1AA' stroke-width='1.2'/%3E%3Cpath d='M16 5.5v4M16 22.5v4M5.5 16h4M22.5 16h4' stroke='%23F4F4F5' stroke-width='1.4'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%23F59E0B'/%3E%3C/svg%3E"
     />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "CullDesk",
+        "alternateName": "CullDesk 挑片台",
+        "applicationCategory": "MultimediaApplication",
+        "operatingSystem": "Web, macOS, Windows, Linux",
+        "softwareVersion": "0.2.0",
+        "url": "https://xixihhhh.github.io/culldesk/",
+        "downloadUrl": "https://github.com/xixihhhh/culldesk/releases",
+        "license": "https://opensource.org/licenses/MIT",
+        "screenshot": "https://xixihhhh.github.io/culldesk/assets/culldesk-compare-loupe.png",
+        "description": "100% local-first offline PWA & CLI burst photo culler, synchronized 200% eye loupe, real-time exposure clipping blinkies, EXIF search & filter, and lossless storage slimmer.",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "featureList": [
+          "64-bit dHash burst clustering & Laplacian/Tenengrad Crown Pick scoring",
+          "Synchronized 200% & 400% multi-photo eye loupe",
+          "Real-time exposure clipping overlay (Blinkies, shortcut H)",
+          "EXIF Camera/Lens/Aperture/Flag/Rating/Sharpness search & filter bar",
+          "Interactive 200% Before/After WebP/JPEG Storage Slimmer split preview",
+          "Installable offline PWA with cache-first Service Worker & Node CLI"
+        ],
+        "author": {
+          "@type": "Person",
+          "name": "xixihhhh",
+          "url": "https://github.com/xixihhhh"
+        }
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

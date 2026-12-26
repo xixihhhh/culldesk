@@ -28,6 +28,7 @@ export function ShortcutsModal({ open, locale, onClose }: ShortcutsModalProps) {
         { keys: ['K', '←'], desc: zh ? '上一张照片' : 'Previous photo' },
         { keys: ['C'], desc: zh ? '切换 200% 多图同步放大镜' : 'Toggle Synchronized Compare Loupe' },
         { keys: ['Space'], desc: zh ? '单图 200% 放大镜开关' : 'Toggle single-frame 200% Loupe' },
+        { keys: ['H'], desc: zh ? '曝光溢出斑马纹（≥252 高光 / ≤3 死黑）' : 'Toggle Exposure Clipping Blinkies (≥252 / ≤3)' },
       ],
     },
     {

@@ -50,6 +50,7 @@ jobs:
           gh release create "${GITHUB_REF_NAME}" \
             "${TARBALL}" \
             "${TARBALL}.sha256" \
+            docs/assets/demo.gif \
             docs/assets/culldesk-compare-loupe.png \
             docs/assets/culldesk-stacks-darkroom.png \
             docs/assets/social-preview.png \

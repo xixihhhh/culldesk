@@ -6,4 +6,7 @@ export * from './engine/triage';
 export * from './engine/samples';
 export * from './engine/export-formats';
 export * from './engine/analyzer';
+export * from './engine/clipping';
+export * from './engine/filter';
+export * from './engine/slimmer-preview';
 export * from './cli/scanner';

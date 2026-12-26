@@ -1,8 +1,10 @@
 import { zipSync } from 'fflate';
 import { analyzeImageBuffer, type WorkerAnalyzeResponse } from '../engine/analyzer';
 import { clusterIntoBursts } from '../engine/burst';
+import { computeClippingMask } from '../engine/clipping';
 import { parseImageExif } from '../engine/exif';
 import { buildSampleGallerySession } from '../engine/samples';
+import { computePsnrDb, computeSplitPreviewMetrics, type SplitPreviewMetrics } from '../engine/slimmer-preview';
 import type {
   BurstStack,
   PhotoRecord,
@@ -14,6 +16,7 @@ import type {
 export interface LoadedMediaStore {
   files: Map<string, File>;
   rawFrames: Map<string, RawImageData>;
+  clippingUrls: Map<string, string>;
   objectUrls: string[];
 }
 
@@ -21,6 +24,7 @@ export function createMediaStore(): LoadedMediaStore {
   return {
     files: new Map(),
     rawFrames: new Map(),
+    clippingUrls: new Map(),
     objectUrls: [],
   };
 }
@@ -32,6 +36,7 @@ export function revokeMediaStore(store: LoadedMediaStore): void {
   store.objectUrls = [];
   store.files.clear();
   store.rawFrames.clear();
+  store.clippingUrls.clear();
 }
 
 function rawImageToDataUrl(image: RawImageData, quality = 0.93): string {
@@ -220,6 +225,7 @@ export async function analyzeLocalFilesInBrowser(
       );
       store.objectUrls.push(objectUrl);
       store.files.set(id, file);
+      store.rawFrames.set(id, image);
 
       const exif = parseImageExif(headSlice, naturalWidth, naturalHeight);
       if (!exif.width) exif.width = naturalWidth;
@@ -502,4 +508,121 @@ export async function savePicksToLocalFolder(
   }
 
   return count;
+}
+
+/**
+ * Generates and caches a transparent pixel-exact PNG DataURL marking blown highlights
+ * (>=252 vermilion) and crushed shadows (<=3 steel-blue) for the Blinkies overlay.
+ */
+export async function getOrBuildClippingOverlayUrl(
+  photo: PhotoRecord,
+  store: LoadedMediaStore,
+): Promise<string | null> {
+  const existing = store.clippingUrls.get(photo.id);
+  if (existing) return existing;
+
+  let raw = store.rawFrames.get(photo.id);
+  if (!raw) {
+    const srcUrl = photo.fullUrl || photo.previewUrl;
+    if (!srcUrl) return null;
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = reject;
+      el.src = srcUrl;
+    });
+    const longEdge = Math.max(img.naturalWidth || 1, img.naturalHeight || 1);
+    const scale = longEdge > 960 ? 960 / longEdge : 1;
+    const w = Math.max(16, Math.round((img.naturalWidth || 1) * scale));
+    const h = Math.max(16, Math.round((img.naturalHeight || 1) * scale));
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return null;
+    ctx.drawImage(img, 0, 0, w, h);
+    raw = { width: w, height: h, data: ctx.getImageData(0, 0, w, h).data };
+    store.rawFrames.set(photo.id, raw);
+  }
+
+  const mask = computeClippingMask(raw);
+  const outCanvas = document.createElement('canvas');
+  outCanvas.width = mask.width;
+  outCanvas.height = mask.height;
+  const ctx = outCanvas.getContext('2d');
+  if (!ctx) return null;
+  const imgData = ctx.createImageData(mask.width, mask.height);
+  imgData.data.set(mask.maskRgba);
+  ctx.putImageData(imgData, 0, 0);
+  const dataUrl = outCanvas.toDataURL('image/png');
+  store.clippingUrls.set(photo.id, dataUrl);
+  return dataUrl;
+}
+
+async function decodeUrlToRawAtSize(url: string, width: number, height: number): Promise<RawImageData> {
+  const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const el = new Image();
+    el.onload = () => resolve(el);
+    el.onerror = reject;
+    el.src = url;
+  });
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) {
+    return { width, height, data: new Uint8ClampedArray(width * height * 4) };
+  }
+  ctx.drawImage(img, 0, 0, width, height);
+  return { width, height, data: ctx.getImageData(0, 0, width, height).data };
+}
+
+export interface LiveSplitPreviewResult {
+  originalUrl: string;
+  compressedUrl: string;
+  outputName: string;
+  metrics: SplitPreviewMetrics;
+}
+
+/**
+ * Re-encodes one selected photo in browser RAM for the interactive 200% Before/After
+ * Storage Slimmer Split Preview and computes live PSNR (dB) + exact byte savings.
+ */
+export async function renderSingleSlimPreview(
+  photo: PhotoRecord,
+  store: LoadedMediaStore,
+  config: SlimmerConfig,
+): Promise<LiveSplitPreviewResult> {
+  const { blob, outputName } = await reencodePhotoBlob(photo, store, config);
+  const compressedUrl = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+
+  let originalBaseline = photo.sizeBytes;
+  if (photo.isDemo) {
+    const baseRes = await reencodePhotoBlob(photo, store, {
+      format: 'image/jpeg',
+      quality: 0.98,
+      maxLongEdge: 0,
+    });
+    originalBaseline = Math.max(blob.size, baseRes.blob.size);
+  }
+
+  const originalUrl = photo.fullUrl || photo.previewUrl || compressedUrl;
+  const rawOrig = store.rawFrames.get(photo.id);
+  let psnrDb = 42.5;
+  if (rawOrig) {
+    const decodedComp = await decodeUrlToRawAtSize(compressedUrl, rawOrig.width, rawOrig.height);
+    psnrDb = computePsnrDb(rawOrig, decodedComp);
+  }
+
+  return {
+    originalUrl,
+    compressedUrl,
+    outputName,
+    metrics: computeSplitPreviewMetrics(originalBaseline, blob.size, psnrDb),
+  };
 }

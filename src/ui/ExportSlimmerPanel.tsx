@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   generateAuditCsv,
   generateAuditJson,
   generateLightroomXmp,
   getXmpSidecarName,
 } from '../engine/export-formats';
+import { clampSplitPosition } from '../engine/slimmer-preview';
 import {
   estimateSlimmedStorage,
   formatBytes,
@@ -15,9 +16,11 @@ import type { Locale, Translations } from '../i18n/translations';
 import {
   downloadFilesAsZip,
   exportOriginalPicksZip,
+  renderSingleSlimPreview,
   runLiveSlimmerBenchmark,
   savePicksToLocalFolder,
   triggerDownloadBlob,
+  type LiveSplitPreviewResult,
   type LoadedMediaStore,
 } from './browser-loader';
 import { IconDownload, IconFolder } from './icons';
@@ -46,9 +49,52 @@ export function ExportSlimmerPanel({ photos, stacks, mediaStore, locale, t }: Ex
     totalSavedPct: number;
   } | null>(null);
   const [statusMessage, setStatusMessage] = useState<string>('');
+  const [previewPhotoId, setPreviewPhotoId] = useState<string>('');
+  const [splitPct, setSplitPct] = useState<number>(50);
+  const [previewZoom, setPreviewZoom] = useState<1 | 2>(2);
+  const [splitData, setSplitData] = useState<LiveSplitPreviewResult | null>(null);
+  const [splitLoading, setSplitLoading] = useState(false);
+  const splitBoxRef = useRef<HTMLDivElement | null>(null);
+  const draggingSplitRef = useRef(false);
 
   const rejectedPhotos = useMemo(() => photos.filter((p) => p.flag === 'reject'), [photos]);
   const pickedPhotos = useMemo(() => photos.filter((p) => p.flag === 'pick'), [photos]);
+
+  const previewPhoto = useMemo(() => {
+    const byId = photos.find((p) => p.id === previewPhotoId);
+    if (byId) return byId;
+    return pickedPhotos[0] ?? photos.find((p) => p.isCrownPick) ?? photos[0] ?? null;
+  }, [photos, pickedPhotos, previewPhotoId]);
+
+  useEffect(() => {
+    if (!previewPhoto) {
+      setSplitData(null);
+      return;
+    }
+    let cancelled = false;
+    setSplitLoading(true);
+    void renderSingleSlimPreview(previewPhoto, mediaStore, config)
+      .then((res) => {
+        if (!cancelled) setSplitData(res);
+      })
+      .catch(() => {
+        if (!cancelled) setSplitData(null);
+      })
+      .finally(() => {
+        if (!cancelled) setSplitLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [previewPhoto, mediaStore, config]);
+
+  const updateSplitFromClientX = (clientX: number) => {
+    const el = splitBoxRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const pct = ((clientX - rect.left) / Math.max(1, rect.width)) * 100;
+    setSplitPct(clampSplitPosition(pct));
+  };
 
   const cleanupScript = useMemo(
     () =>
@@ -196,6 +242,154 @@ export function ExportSlimmerPanel({ photos, stacks, mediaStore, locale, t }: Ex
           </div>
         </div>
       </div>
+
+      {/* Interactive 200% Before / After Storage Slimmer Split Preview */}
+      {previewPhoto && (
+        <div className="darkroom-card split-preview-card">
+          <div className="card-head">
+            <div>
+              <h3>{t.splitPreviewTitle}</h3>
+              <p className="card-desc">{t.splitPreviewSub}</p>
+            </div>
+            <div className="split-preview-controls">
+              <select
+                className="exif-select mono"
+                value={previewPhoto.id}
+                onChange={(e) => setPreviewPhotoId(e.target.value)}
+                aria-label="Preview photo"
+              >
+                {photos.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.isCrownPick ? '★ ' : ''}
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+              <div className="seg-group" role="group" aria-label="Split preview zoom">
+                {([1, 2] as const).map((z) => (
+                  <button
+                    key={z}
+                    type="button"
+                    className={`seg-btn mono ${previewZoom === z ? 'active' : ''}`}
+                    onClick={() => setPreviewZoom(z)}
+                  >
+                    {z * 100}%
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div
+            ref={splitBoxRef}
+            className="split-stage"
+            onPointerDown={(e) => {
+              draggingSplitRef.current = true;
+              e.currentTarget.setPointerCapture(e.pointerId);
+              updateSplitFromClientX(e.clientX);
+            }}
+            onPointerMove={(e) => {
+              if (!draggingSplitRef.current) return;
+              updateSplitFromClientX(e.clientX);
+            }}
+            onPointerUp={() => {
+              draggingSplitRef.current = false;
+            }}
+            title={t.splitDragHint}
+          >
+            {splitData && (
+              <>
+                {/* Right layer: Live Re-Encoded WebP/JPEG */}
+                <img
+                  src={splitData.compressedUrl}
+                  alt={splitData.outputName}
+                  draggable={false}
+                  className="split-img"
+                  style={
+                    previewZoom === 2
+                      ? {
+                          width: '220%',
+                          height: 'auto',
+                          transform: `translate(${-previewPhoto.metrics.focalPoint.x * 100}%, ${-previewPhoto.metrics.focalPoint.y * 100}%)`,
+                        }
+                      : {
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'contain',
+                          left: 0,
+                          top: 0,
+                          transform: 'none',
+                        }
+                  }
+                />
+
+                {/* Left clipped layer: Uncompressed Original */}
+                <img
+                  src={splitData.originalUrl}
+                  alt={previewPhoto.name}
+                  draggable={false}
+                  className="split-img"
+                  style={{
+                    ...(previewZoom === 2
+                      ? {
+                          width: '220%',
+                          height: 'auto',
+                          transform: `translate(${-previewPhoto.metrics.focalPoint.x * 100}%, ${-previewPhoto.metrics.focalPoint.y * 100}%)`,
+                        }
+                      : {
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'contain',
+                          left: 0,
+                          top: 0,
+                          transform: 'none',
+                        }),
+                    clipPath: `inset(0 ${100 - splitPct}% 0 0)`,
+                  }}
+                />
+              </>
+            )}
+
+            {/* Vertical Hairline Split Handle */}
+            <div className="split-divider" style={{ left: `${splitPct}%` }} aria-hidden="true">
+              <div className="split-handle mono">⇄</div>
+            </div>
+
+            {/* Corner HUD Badges */}
+            <div className="split-hud-left mono">
+              <span>{t.splitOriginal}</span>
+              <strong>{splitData ? formatBytes(splitData.metrics.originalBytes) : '…'}</strong>
+            </div>
+            <div className="split-hud-right mono">
+              <span>
+                {config.format === 'image/webp' ? 'WEBP' : 'JPEG'} Q{Math.round(config.quality * 100)}
+              </span>
+              <strong className="text-keep">
+                {splitLoading || !splitData
+                  ? '…'
+                  : `${formatBytes(splitData.metrics.compressedBytes)} (-${splitData.metrics.savedPct}%)`}
+              </strong>
+              {splitData && <em className="split-psnr">PSNR {splitData.metrics.psnrDb} dB</em>}
+            </div>
+          </div>
+
+          <div className="split-range-row mono">
+            <span>{t.splitOriginal} (0%)</span>
+            <input
+              type="range"
+              min={5}
+              max={95}
+              step={1}
+              value={Math.round(splitPct)}
+              onChange={(e) => setSplitPct(clampSplitPosition(Number(e.target.value)))}
+              aria-label={t.splitDragHint}
+            />
+            <span>
+              {t.splitCompressed} ({Math.round(splitPct)}%)
+            </span>
+          </div>
+        </div>
+      )}
 
       <div className="export-grid">
         {/* Left: Non-Destructive Cleanup Scripts & Direct Pick Export */}

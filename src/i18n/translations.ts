@@ -87,6 +87,24 @@ export interface Translations {
   noPhotosInFilter: string;
   resetFilter: string;
   demoNotice: string;
+  installApp: string;
+  installedApp: string;
+  installGuideTitle: string;
+  installGuideBody: string;
+  blinkiesToggle: string;
+  blinkiesLegend: string;
+  exifSearchPlaceholder: string;
+  allCameras: string;
+  allLenses: string;
+  allApertures: string;
+  minRatingLabel: string;
+  minSharpnessLabel: string;
+  clearFilters: string;
+  splitPreviewTitle: string;
+  splitPreviewSub: string;
+  splitOriginal: string;
+  splitCompressed: string;
+  splitDragHint: string;
 }
 
 export const TRANSLATIONS: Record<Locale, Translations> = {
@@ -106,7 +124,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     loadSamples: 'Demo Bursts',
     stacksTitle: 'BURST STACKS',
     compareStack: 'Compare',
-    compareAll4: 'Compare Burst in 200% Eye Loupe',
+    compareAll4: '200% Compare',
     framesUnit: 'shots',
     similarity: 'sim',
     crownPick: 'CROWN #1',
@@ -117,10 +135,10 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     picked: 'PICKED',
     rejected: 'REJECT',
     unflagged: 'UNFLAGGED',
-    loupeToggle: '200% Loupe',
+    loupeToggle: 'Loupe',
     afBoxToggle: 'AF Zone',
     syncLocked: 'SYNC PAN LOCKED',
-    snapSubject: 'Snap to Eye / Subject',
+    snapSubject: 'Snap Eye',
     zoomFit: '100%',
     inspectorScore: 'CROWN PICK SCORE',
     histogram: 'HISTOGRAM · 256-BIN',
@@ -170,7 +188,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     slimSize: 'Slimmed Picks',
     savedLabel: 'Total Saved',
     reclaimedRejects: 'From Rejects',
-    shortcutBar: 'P Pick · X Reject · U Clear · J/K or ←/→ Step · C Sync Loupe · Space 200% Loupe · 1–5 Stars',
+    shortcutBar: 'P Pick · X Reject · U Clear · H Blinkies · J/K or ←/→ Step · C Sync Loupe · Space 200% Loupe · 1–5 Stars',
     issueLabels: {
       'motion-blur': 'Motion Blur',
       'soft-focus': 'Soft Focus',
@@ -188,6 +206,24 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     noPhotosInFilter: 'No photos match this filter.',
     resetFilter: 'Show All Photos',
     demoNotice: 'Built-in 12-Shot Sample Gallery · Drop your own folder anytime',
+    installApp: 'Install Offline App',
+    installedApp: 'Offline Ready',
+    installGuideTitle: 'Install CullDesk Offline Desktop App',
+    installGuideBody: 'Service Worker cache is active. In Chrome/Edge click the install icon in the address bar; in Safari choose File → Add to Dock (or Share → Add to Home Screen) to launch 100% offline anytime.',
+    blinkiesToggle: 'Blinkies',
+    blinkiesLegend: 'CLIPPING · ≥252 HI · ≤3 SH',
+    exifSearchPlaceholder: 'Search filename, camera, lens, issue…',
+    allCameras: 'All Cameras',
+    allLenses: 'All Lenses',
+    allApertures: 'All f/',
+    minRatingLabel: 'Min ★',
+    minSharpnessLabel: 'Sharp ≥',
+    clearFilters: 'Clear',
+    splitPreviewTitle: 'Interactive 200% Before / After Slimmer Preview',
+    splitPreviewSub: 'Drag the hairline split bar to inspect live RAM-encoded WebP/JPEG fidelity at 200% before batch exporting.',
+    splitOriginal: 'ORIGINAL',
+    splitCompressed: 'SLIMMED',
+    splitDragHint: 'Drag divider to compare',
   },
   zh: {
     brandName: 'CullDesk 挑片台',
@@ -205,7 +241,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     loadSamples: '示例连拍',
     stacksTitle: '连拍分组',
     compareStack: '对比',
-    compareAll4: '200% 同步眼部放大对比',
+    compareAll4: '200% 同步对比',
     framesUnit: '张',
     similarity: '相似',
     crownPick: '组内最佳',
@@ -216,10 +252,10 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     picked: '已保留',
     rejected: '已淘汰',
     unflagged: '待定',
-    loupeToggle: '200% 放大镜',
+    loupeToggle: '放大镜',
     afBoxToggle: '对焦区',
     syncLocked: '多图同步锁定',
-    snapSubject: '一键定位眼部/主体',
+    snapSubject: '定位眼部',
     zoomFit: '100%',
     inspectorScore: '综合挑片评分',
     histogram: '直方图 · 256 级亮度',
@@ -269,7 +305,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     slimSize: '瘦身后精选',
     savedLabel: '总计节省',
     reclaimedRejects: '淘汰释放',
-    shortcutBar: 'P 保留 · X 淘汰 · U 取消 · J/K 或 ←/→ 切换 · C 同步对比 · Space 放大镜 · 1–5 星级',
+    shortcutBar: 'P 保留 · X 淘汰 · U 取消 · H 曝光斑马纹 · J/K 或 ←/→ 切换 · C 同步对比 · Space 放大镜 · 1–5 星级',
     issueLabels: {
       'motion-blur': '运动模糊',
       'soft-focus': '跑焦发虚',
@@ -287,5 +323,23 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     noPhotosInFilter: '当前筛选条件下暂无照片。',
     resetFilter: '查看全部照片',
     demoNotice: '内置 12 张多场景连拍示例 · 随时拖入你的本地文件夹',
+    installApp: '安装离线桌面版',
+    installedApp: '已离线就绪',
+    installGuideTitle: '安装 CullDesk 离线桌面版',
+    installGuideBody: '离线缓存引擎（Service Worker）已启用。Chrome / Edge 点击地址栏右侧安装图标即可安装；Safari 点击「文件 → 添加到程序坞」或「分享 → 添加到主屏幕」，断网也可秒开。',
+    blinkiesToggle: '溢出斑马纹',
+    blinkiesLegend: '溢出警示 · ≥252 高光 · ≤3 死黑',
+    exifSearchPlaceholder: '搜索文件名、机身、镜头、问题标签…',
+    allCameras: '全部机身',
+    allLenses: '全部镜头',
+    allApertures: '全部光圈',
+    minRatingLabel: '星级',
+    minSharpnessLabel: '锐度 ≥',
+    clearFilters: '重置',
+    splitPreviewTitle: '200% 无损压缩前后实时分屏对比',
+    splitPreviewSub: '拖动中线实时放大 200% 检查本地内存重编码后的 WebP/JPEG 细节保真度与体积节省。',
+    splitOriginal: '原图',
+    splitCompressed: '瘦身后',
+    splitDragHint: '拖动分屏线对比画质',
   },
 };

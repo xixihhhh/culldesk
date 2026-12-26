@@ -2,10 +2,16 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'r
 import { clusterIntoBursts } from './engine/burst';
 import { ENGINE_PRESETS, type EngineTuningConfig } from './engine/export-formats';
 import {
+  createDefaultFilterCriteria,
+  extractExifFilterFacets,
+  filterPhotosByCriteria,
+  hasActiveExifFilters,
+  type GalleryFilterCriteria,
+} from './engine/filter';
+import {
   createInitialTriageState,
   estimateSlimmedStorage,
   formatBytes,
-  getFilteredPhotos,
   mapKeyboardShortcutToAction,
   triageReducer,
 } from './engine/triage';
@@ -14,11 +20,13 @@ import { TRANSLATIONS, type Locale } from './i18n/translations';
 import {
   analyzeLocalFilesInBrowser,
   createMediaStore,
+  getOrBuildClippingOverlayUrl,
   loadDemoSessionForBrowser,
   pickLocalDirectoryFiles,
   revokeMediaStore,
 } from './ui/browser-loader';
 import { CompareLoupe } from './ui/CompareLoupe';
+import { ExifFilterBar } from './ui/ExifFilterBar';
 import { ExportSlimmerPanel } from './ui/ExportSlimmerPanel';
 import {
   CullDeskMark,
@@ -26,11 +34,13 @@ import {
   IconCrown,
   IconDownload,
   IconFolder,
+  IconInstallApp,
   IconLayers,
   IconMoon,
   IconSun,
 } from './ui/icons';
 import { InspectorPanel } from './ui/InspectorPanel';
+import { usePwaInstall } from './ui/pwa';
 import { ShortcutsModal } from './ui/ShortcutsModal';
 import { SingleStage } from './ui/SingleStage';
 
@@ -83,6 +93,11 @@ export function App() {
   }));
   const [showTuning, setShowTuning] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
+  const [exifFilter, setExifFilter] = useState<GalleryFilterCriteria>(() =>
+    createDefaultFilterCriteria(),
+  );
+  const [clippingUrls, setClippingUrls] = useState<Record<string, string>>({});
+  const pwa = usePwaInstall();
 
   const [state, dispatch] = useReducer(triageReducer, undefined, () => createInitialTriageState());
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
@@ -139,6 +154,9 @@ export function App() {
     if (zoomParam === 1 || zoomParam === 2 || zoomParam === 4) {
       dispatch({ type: 'SET_LOUPE_ZOOM', zoom: zoomParam });
     }
+    if (readUrlParam('blinkies') === '1') {
+      dispatch({ type: 'SET_BLINKIES', enabled: true });
+    }
 
     const store = mediaStoreRef.current;
     return () => {
@@ -169,6 +187,7 @@ export function App() {
       if (event.key === 'Escape') {
         setShowShortcuts(false);
         setShowTuning(false);
+        pwa.dismissGuide();
         return;
       }
 
@@ -271,22 +290,74 @@ export function App() {
     [state.photos, state.selectedPhotoId],
   );
 
+  const exifFacets = useMemo(() => extractExifFilterFacets(state.photos), [state.photos]);
+  const filteredAllPhotos = useMemo(
+    () => filterPhotosByCriteria(state.photos, exifFilter),
+    [state.photos, exifFilter],
+  );
+  const filteredPhotoIds = useMemo(
+    () => new Set(filteredAllPhotos.map((p) => p.id)),
+    [filteredAllPhotos],
+  );
+  const isAdvancedFiltered = useMemo(() => hasActiveExifFilters(exifFilter), [exifFilter]);
+
   const activeStack = useMemo(
     () => state.stacks.find((s) => s.id === state.activeStackId) ?? state.stacks[0] ?? null,
     [state.stacks, state.activeStackId],
   );
 
   const activeStackPhotos = useMemo(() => {
-    if (!activeStack) return state.photos;
-    return state.photos.filter((p) => p.stackId === activeStack.id);
-  }, [state.photos, activeStack]);
+    if (!activeStack) return filteredAllPhotos;
+    const inStack = state.photos.filter((p) => p.stackId === activeStack.id);
+    return isAdvancedFiltered ? inStack.filter((p) => filteredPhotoIds.has(p.id)) : inStack;
+  }, [state.photos, activeStack, filteredAllPhotos, filteredPhotoIds, isAdvancedFiltered]);
 
   const filmstripPhotos = useMemo(() => {
-    if (state.filterMode === 'all' && activeStack) {
+    if (!isAdvancedFiltered && activeStack) {
       return activeStackPhotos;
     }
-    return getFilteredPhotos(state.photos, state.filterMode);
-  }, [state.filterMode, activeStack, activeStackPhotos, state.photos]);
+    return filteredAllPhotos;
+  }, [isAdvancedFiltered, activeStack, activeStackPhotos, filteredAllPhotos]);
+
+  const visibleSelectedPhoto = useMemo(() => {
+    if (!isAdvancedFiltered) return selectedPhoto;
+    if (selectedPhoto && filteredPhotoIds.has(selectedPhoto.id)) return selectedPhoto;
+    return filteredAllPhotos[0] ?? null;
+  }, [isAdvancedFiltered, selectedPhoto, filteredPhotoIds, filteredAllPhotos]);
+
+  // Compute pixel-exact clipping overlays lazily when Blinkies (H) is toggled on
+  useEffect(() => {
+    if (!state.blinkiesEnabled) return;
+    const targets =
+      state.viewMode === 'compare'
+        ? activeStackPhotos.slice(0, 4)
+        : visibleSelectedPhoto
+          ? [visibleSelectedPhoto]
+          : [];
+    const missing = targets.filter((p) => !clippingUrls[p.id]);
+    if (missing.length === 0) return;
+
+    let cancelled = false;
+    void Promise.all(
+      missing.map(async (p) => {
+        const url = await getOrBuildClippingOverlayUrl(p, mediaStoreRef.current);
+        return [p.id, url] as const;
+      }),
+    ).then((pairs) => {
+      if (cancelled) return;
+      setClippingUrls((prev) => {
+        const next = { ...prev };
+        for (const [id, url] of pairs) {
+          if (url) next[id] = url;
+        }
+        return next;
+      });
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [state.blinkiesEnabled, state.viewMode, activeStackPhotos, visibleSelectedPhoto, clippingUrls]);
 
   const counts = useMemo(() => {
     let picks = 0;
@@ -406,6 +477,36 @@ export function App() {
             </button>
           )}
 
+          {!pwa.isStandalone && (
+            <div className="pwa-install-anchor">
+              <button
+                type="button"
+                className={`btn-ghost btn-sm pwa-install-btn ${pwa.installed ? 'is-installed' : ''}`}
+                onClick={() => void pwa.triggerInstall()}
+                title={t.installApp}
+              >
+                <IconInstallApp className="icon-14" />
+                <span>{pwa.installed ? t.installedApp : t.installApp}</span>
+              </button>
+              {pwa.showGuide && (
+                <div className="pwa-guide-popover" role="dialog" aria-label={t.installGuideTitle}>
+                  <div className="pwa-guide-head">
+                    <strong>{t.installGuideTitle}</strong>
+                    <button
+                      type="button"
+                      className="exif-search-clear"
+                      onClick={pwa.dismissGuide}
+                      aria-label="Close"
+                    >
+                      ×
+                    </button>
+                  </div>
+                  <p>{t.installGuideBody}</p>
+                </div>
+              )}
+            </div>
+          )}
+
           <button
             type="button"
             className="btn-icon mono"
@@ -434,6 +535,26 @@ export function App() {
           </button>
         </div>
       </header>
+
+      {/* Compact EXIF Filter & Search Bar */}
+      <ExifFilterBar
+        criteria={exifFilter}
+        facets={exifFacets}
+        matchedCount={filteredAllPhotos.length}
+        totalCount={state.photos.length}
+        locale={locale}
+        t={t}
+        onChange={(next) => {
+          setExifFilter(next);
+          if (next.flag !== state.filterMode) {
+            dispatch({ type: 'SET_FILTER', filterMode: next.flag });
+          }
+        }}
+        onReset={() => {
+          setExifFilter(createDefaultFilterCriteria());
+          dispatch({ type: 'SET_FILTER', filterMode: 'all' });
+        }}
+      />
 
       {/* Main 3-Pane Workspace */}
       <div className="workspace">
@@ -551,8 +672,11 @@ export function App() {
               <button
                 key={f.id}
                 type="button"
-                className={`filter-pill ${state.filterMode === f.id ? 'active' : ''}`}
-                onClick={() => dispatch({ type: 'SET_FILTER', filterMode: f.id })}
+                className={`filter-pill ${exifFilter.flag === f.id ? 'active' : ''}`}
+                onClick={() => {
+                  setExifFilter((prev) => ({ ...prev, flag: f.id }));
+                  dispatch({ type: 'SET_FILTER', filterMode: f.id });
+                }}
               >
                 <span>{f.label}</span>
                 <em className="mono">{f.count}</em>
@@ -657,10 +781,12 @@ export function App() {
           {state.viewMode === 'compare' && (
             <CompareLoupe
               stack={activeStack}
-              photos={activeStackPhotos}
-              selectedPhotoId={state.selectedPhotoId}
+              photos={activeStackPhotos.length > 0 ? activeStackPhotos : filteredAllPhotos.slice(0, 4)}
+              selectedPhotoId={visibleSelectedPhoto?.id ?? state.selectedPhotoId}
               loupeZoom={state.loupeZoom}
               loupeCenter={state.loupeCenter}
+              blinkiesEnabled={state.blinkiesEnabled}
+              clippingUrls={clippingUrls}
               locale={locale}
               t={t}
               onSelectPhoto={(photoId) => dispatch({ type: 'SELECT_PHOTO', photoId })}
@@ -668,24 +794,31 @@ export function App() {
               onSetZoom={(zoom) => dispatch({ type: 'SET_LOUPE_ZOOM', zoom })}
               onSetCenter={(x, y) => dispatch({ type: 'SET_LOUPE_CENTER', x, y })}
               onSnapToSubject={() => dispatch({ type: 'SNAP_TO_SUBJECT' })}
+              onToggleBlinkies={() => dispatch({ type: 'TOGGLE_BLINKIES' })}
             />
           )}
 
           {state.viewMode === 'grid' && (
             <SingleStage
               stack={activeStack}
-              selectedPhoto={selectedPhoto}
+              selectedPhoto={visibleSelectedPhoto}
               filmstripPhotos={filmstripPhotos}
               loupeOpen={state.loupeOpen}
               loupeCenter={state.loupeCenter}
+              blinkiesEnabled={state.blinkiesEnabled}
+              clippingUrl={visibleSelectedPhoto ? clippingUrls[visibleSelectedPhoto.id] ?? null : null}
               locale={locale}
               t={t}
               onSelectPhoto={(photoId) => dispatch({ type: 'SELECT_PHOTO', photoId })}
               onSetFlag={(photoId, flag) => dispatch({ type: 'SET_FLAG', photoId, flag })}
               onOpenCompare={() => dispatch({ type: 'SET_VIEW', viewMode: 'compare' })}
               onToggleLoupe={() => dispatch({ type: 'TOGGLE_LOUPE' })}
+              onToggleBlinkies={() => dispatch({ type: 'TOGGLE_BLINKIES' })}
               onSetLoupeCenter={(x, y) => dispatch({ type: 'SET_LOUPE_CENTER', x, y })}
-              onResetFilter={() => dispatch({ type: 'SET_FILTER', filterMode: 'all' })}
+              onResetFilter={() => {
+                setExifFilter(createDefaultFilterCriteria());
+                dispatch({ type: 'SET_FILTER', filterMode: 'all' });
+              }}
             />
           )}
 
@@ -703,7 +836,7 @@ export function App() {
         {/* Right Optical Telemetry & Histogram Inspector */}
         {state.viewMode !== 'export' && (
           <InspectorPanel
-            photo={selectedPhoto}
+            photo={visibleSelectedPhoto}
             locale={locale}
             theme={theme}
             t={t}
