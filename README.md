@@ -21,7 +21,7 @@
 
 ---
 
-**CullDesk** is a free, open-source, **installable offline PWA** and zero-upload alternative to **AfterShoot ($120/yr)** and **Narrative Select ($180/yr)**. Drop a local trip or portrait folder into the browser — or run `npx culldesk scan ./trip-photos/` from your terminal — to automatically fold continuous burst shots into stacks, mathematically crown the razor-sharp winner in every burst, inspect eyes side-by-side at **200% / 400% synchronized zoom** with **real-time exposure clipping blinkies (`H`)**, filter by **EXIF camera/lens/aperture/sharpness**, and inspect **200% Before/After WebP compression** locally without ever uploading private photos to the cloud.
+**CullDesk** is a free, open-source, **installable offline PWA** and zero-upload alternative to **AfterShoot ($120/yr)** and **Narrative Select ($180/yr)**. Drop a local trip or portrait folder (JPEG, PNG, WebP, AVIF, or **iPhone `.HEIC`/`.HEIF`** decoded locally via bundled WASM) into the browser — or run `npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.3.0/culldesk-0.3.0.tgz culldesk scan ./trip-photos/` from your terminal — to automatically fold continuous burst shots into stacks, mathematically crown the razor-sharp winner in every burst, inspect eyes side-by-side at **200% / 400% synchronized zoom** with **real-time exposure clipping blinkies (`H`)**, filter by **EXIF camera/lens/aperture/sharpness**, verify zero network uploads via the live **`PerformanceObserver` Privacy Audit Popover**, and inspect **200% Before/After WebP compression** locally without ever uploading private photos to the cloud.
 
 ### Interactive Demo — 200% Sync Eye Loupe, Blinkies (`H`) & 60fps `P/X` Culling
 
@@ -54,7 +54,9 @@
 | **EXIF Search & Sharpness Filter Bar** | **Camera / Lens / f-stop / Flag / ★ / Sharpness** | Limited | Limited |
 | **Smart Storage Slimmer + 200% Split Preview** | **Live RAM WebP/JPEG split + PSNR (dB)** | No | No |
 | **Safe Non-Destructive Cleanup Scripts** | **`.sh` / `.bat` + `_culldesk_rejects/`** | Catalog flags | Catalog flags |
-| **Cross-Platform Batch CLI** | **`npx culldesk scan ./photos/`** | No | No |
+| **Cross-Platform Batch CLI** | **`npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.3.0/culldesk-0.3.0.tgz culldesk scan ./photos/`** | No | No |
+| **iPhone `.HEIC` / `.HEIF` Client Decoding** | **Pure-local lazy-loaded WASM + EXIF preserved** | Desktop only | Desktop only |
+| **Live Zero-Upload Privacy Audit** | **Interactive `PerformanceObserver` popover (`0 B`)** | No | No |
 
 ---
 
@@ -67,7 +69,7 @@
   - **Tenengrad (Sobel) Edge Crispness & Micro-Contrast** inside automatically detected portrait skin-tone / upper-third eye zones and salient high-detail regions.
   - **256-Bin Exposure & Dynamic Range Audit**: Flags blown highlights (`%`), crushed shadows (`%`), and severe over/under-exposure so clipped frames never steal the Crown Pick.
   - **Composite Crown Pick Score (0–100)**: Automatically crowns `#1` in every burst stack.
-- **Zero-Dependency EXIF Parser (`src/engine/exif.ts`)**: Extracts Camera Make/Model, `DateTimeOriginal`, Aperture, Shutter Speed, ISO, Focal Length, and dimensions directly from JPEG APP1 TIFF headers (little-endian & big-endian) and PNG `IHDR`.
+- **Zero-Dependency EXIF Parser & iPhone `.HEIC`/`.HEIF` Local Decoder (`src/engine/exif.ts`, `src/engine/heic.ts`)**: Extracts Camera Make/Model, `DateTimeOriginal`, Aperture, Shutter Speed, ISO, Focal Length, and dimensions directly from JPEG APP1 TIFF headers (little-endian & big-endian), PNG `IHDR`, and iPhone HEIC/HEIF `ftyp`/`ispe`/embedded `Exif` boxes. Decodes `.HEIC`/`.HEIF` 100% locally via a lazy-loaded bundled WASM `libheif-js` chunk (zero external CDN) with graceful fallback tips for unsupported HDR variants.
 
 ### 2. Synchronized 200% Eye Loupe, Blinkies (`H`) & EXIF Filter Bar
 - Inspect 2–4 shots from any burst stack side-by-side in a color-neutral Leica/Capture One darkroom (`#0B0B0C` Obsidian default + `#F7F6F2` Gallery Light toggle).
@@ -107,23 +109,23 @@ Run locally on any folder of JPEG/PNG photos (Node.js >= 20):
 
 ```bash
 # Scan a trip folder, cluster bursts, score sharpness & exposure, print summary table
-npx culldesk scan ./trip-photos/
+npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.3.0/culldesk-0.3.0.tgz culldesk scan ./trip-photos/
 
 # Generate a realistic 12-photo / 3-burst sample folder and scan it immediately
-npx culldesk demo ./sample-trip
-npx culldesk scan ./sample-trip
+npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.3.0/culldesk-0.3.0.tgz culldesk demo ./sample-trip
+npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.3.0/culldesk-0.3.0.tgz culldesk scan ./sample-trip
 
 # Output structured JSON report + safe non-destructive cleanup script
-npx culldesk scan ./trip-photos/ --json ./audit.json --generate-script ./move-rejects.sh
+npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.3.0/culldesk-0.3.0.tgz culldesk scan ./trip-photos/ --json ./audit.json --generate-script ./move-rejects.sh
 
 # Preview safe reject triage without modifying files
-npx culldesk scan ./trip-photos/ --move-rejects ./trip-photos/_culldesk_rejects --dry-run
+npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.3.0/culldesk-0.3.0.tgz culldesk scan ./trip-photos/ --move-rejects ./trip-photos/_culldesk_rejects --dry-run
 
 # Move rejected frames safely into _culldesk_rejects/ (Crown Picks remain untouched)
-npx culldesk scan ./trip-photos/ --move-rejects ./trip-photos/_culldesk_rejects
+npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.3.0/culldesk-0.3.0.tgz culldesk scan ./trip-photos/ --move-rejects ./trip-photos/_culldesk_rejects
 
 # Chinese terminal output
-npx culldesk scan ./trip-photos/ --lang zh
+npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.3.0/culldesk-0.3.0.tgz culldesk scan ./trip-photos/ --lang zh
 ```
 
 ---

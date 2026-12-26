@@ -11,7 +11,7 @@ export default defineConfig([
     sourcemap: false,
     target: 'node20',
     platform: 'node',
-    external: ['commander', 'fflate', 'jpeg-js', 'pngjs'],
+    external: ['commander', 'fflate', 'jpeg-js', 'pngjs', 'libheif-js/libheif-wasm/libheif-bundle.mjs'],
   },
   {
     entry: {
@@ -26,6 +26,6 @@ export default defineConfig([
     banner: {
       js: '#!/usr/bin/env node',
     },
-    external: ['commander', 'fflate', 'jpeg-js', 'pngjs'],
+    external: ['commander', 'fflate', 'jpeg-js', 'pngjs', 'libheif-js/libheif-wasm/libheif-bundle.mjs'],
   },
 ]);

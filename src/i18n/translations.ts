@@ -105,6 +105,18 @@ export interface Translations {
   splitOriginal: string;
   splitCompressed: string;
   splitDragHint: string;
+  privacyPopoverTitle: string;
+  privacyUploadedBytes: string;
+  privacyExternalReqs: string;
+  privacyObserverStatus: string;
+  privacyObserverActive: string;
+  privacyLocalAssets: string;
+  privacyAirplaneTip: string;
+  mobileNavStacks: string;
+  mobileNavStage: string;
+  mobileNavCompare: string;
+  mobileNavInfo: string;
+  mobileNavExport: string;
 }
 
 export const TRANSLATIONS: Record<Locale, Translations> = {
@@ -162,8 +174,8 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     focalCenter: 'Center Frame',
     storageSummary: 'SESSION TELEMETRY',
     estSavings: 'Est. Reclaimable',
-    dropHintTitle: 'Drop Local Photo Folder or JPEG / PNG / WebP Files',
-    dropHintSub: 'Analyzed 100% inside local browser RAM & Web Worker — zero cloud upload.',
+    dropHintTitle: 'Drop Local Photo Folder or JPEG / PNG / WebP / iPhone HEIC Files',
+    dropHintSub: 'Analyzed 100% inside local browser RAM, Web Worker & local WASM HEIC decoder — zero cloud upload.',
     analyzingTitle: 'Analyzing Burst Stacks & Optical Sharpness…',
     analyzingSub: 'Computing 64-bit dHash, Laplacian variance, Tenengrad edges & exposure histograms locally',
     exportTitle: 'Non-Destructive Export & Smart Storage Slimmer',
@@ -224,6 +236,19 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     splitOriginal: 'ORIGINAL',
     splitCompressed: 'SLIMMED',
     splitDragHint: 'Drag divider to compare',
+    privacyPopoverTitle: 'Live Zero-Upload Privacy Audit',
+    privacyUploadedBytes: 'Uploaded Bytes:',
+    privacyExternalReqs: 'External Requests:',
+    privacyObserverStatus: 'Monitor',
+    privacyObserverActive: 'PerformanceObserver Live',
+    privacyLocalAssets: 'Same-Origin Local Loads',
+    privacyAirplaneTip:
+      'Verification tip: Turn on Airplane Mode or disconnect Wi-Fi before dropping your photos — HEIC decoding, burst stacking & export still work 100% locally.',
+    mobileNavStacks: 'Stacks',
+    mobileNavStage: 'Stage',
+    mobileNavCompare: 'Loupe',
+    mobileNavInfo: 'Info',
+    mobileNavExport: 'Export',
   },
   zh: {
     brandName: 'CullDesk 挑片台',
@@ -279,8 +304,8 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     focalCenter: '画面中心区',
     storageSummary: '本次挑片统计',
     estSavings: '预计可释放',
-    dropHintTitle: '拖入本地照片文件夹或 JPEG / PNG / WebP',
-    dropHintSub: '所有分析 100% 在本地浏览器内存与 Web Worker 完成，绝不上传原图。',
+    dropHintTitle: '拖入本地照片文件夹或 JPEG / PNG / WebP / iPhone HEIC',
+    dropHintSub: '所有分析与 iPhone HEIC 解码 100% 在本地浏览器内存、Web Worker 与本地 WASM 完成，绝不上传原图。',
     analyzingTitle: '正在本地聚类连拍与计算光学锐度…',
     analyzingSub: '正在计算 64 位 dHash、拉普拉斯方差、Sobel 边缘清晰度与直方图',
     exportTitle: '无损安全导出与智能体积瘦身',
@@ -341,5 +366,18 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     splitOriginal: '原图',
     splitCompressed: '瘦身后',
     splitDragHint: '拖动分屏线对比画质',
+    privacyPopoverTitle: '实时零上传隐私审计',
+    privacyUploadedBytes: '已上传字节:',
+    privacyExternalReqs: '外部请求:',
+    privacyObserverStatus: '审计引擎',
+    privacyObserverActive: 'PerformanceObserver 实时监测',
+    privacyLocalAssets: '同源本地资源加载',
+    privacyAirplaneTip:
+      '验证小贴士：拖入私密照片前可先断开 Wi-Fi 或开启飞行模式，iPhone HEIC 解码、连拍聚类、200% 对比与瘦身导出照常 100% 离线运行。',
+    mobileNavStacks: '连拍组',
+    mobileNavStage: '挑片台',
+    mobileNavCompare: '对比',
+    mobileNavInfo: '指标',
+    mobileNavExport: '导出',
   },
 };

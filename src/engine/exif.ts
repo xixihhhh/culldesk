@@ -1,3 +1,4 @@
+import { hasHeicMagicBytes } from './heic';
 import type { PhotoExif } from './types';
 
 function readUint16(view: DataView, offset: number, littleEndian: boolean): number {
@@ -96,8 +97,131 @@ function parseIfd(
   return entries;
 }
 
+function parseTiffBlockIntoExif(
+  bytes: Uint8Array,
+  view: DataView,
+  tiffStart: number,
+  exif: PhotoExif,
+): boolean {
+  if (tiffStart < 0 || tiffStart + 8 > bytes.byteLength) return false;
+  const endian = readAscii(bytes, tiffStart, 2);
+  if (endian !== 'II' && endian !== 'MM') return false;
+  const littleEndian = endian === 'II';
+  const magic = readUint16(view, tiffStart + 2, littleEndian);
+  if (magic !== 0x002a) return false;
+
+  const firstIfdOffset = readUint32(view, tiffStart + 4, littleEndian);
+  const ifd0 = parseIfd(view, tiffStart, firstIfdOffset, littleEndian);
+
+  const makeTag = ifd0.get(0x010f);
+  const modelTag = ifd0.get(0x0110);
+  const dateTag = ifd0.get(0x0132);
+  const exifPtr = ifd0.get(0x8769);
+
+  const make = makeTag ? readAscii(bytes, makeTag.valueOffset, makeTag.count) : '';
+  const model = modelTag ? readAscii(bytes, modelTag.valueOffset, modelTag.count) : '';
+  if (model) {
+    exif.camera =
+      make && !model.toLowerCase().startsWith(make.toLowerCase()) ? `${make} ${model}` : model;
+  } else if (make) {
+    exif.camera = make;
+  }
+
+  if (dateTag) {
+    const parsed = parseExifDate(readAscii(bytes, dateTag.valueOffset, dateTag.count));
+    if (parsed) exif.takenAt = parsed;
+  }
+
+  if (exifPtr) {
+    const subIfd = parseIfd(view, tiffStart, exifPtr.rawValue, littleEndian);
+
+    const dtOrig = subIfd.get(0x9003);
+    if (dtOrig) {
+      const parsed = parseExifDate(readAscii(bytes, dtOrig.valueOffset, dtOrig.count));
+      if (parsed) exif.takenAt = parsed;
+    }
+
+    const expTag = subIfd.get(0x829a);
+    if (expTag) {
+      const expSec = readRational(view, expTag.valueOffset, littleEndian);
+      if (expSec !== undefined) exif.shutter = formatShutter(expSec);
+    }
+
+    const fNumTag = subIfd.get(0x829d);
+    if (fNumTag) {
+      const fVal = readRational(view, fNumTag.valueOffset, littleEndian);
+      if (fVal !== undefined && fVal > 0) {
+        exif.aperture = `f/${Number(fVal.toFixed(1))}`;
+      }
+    }
+
+    const isoTag = subIfd.get(0x8827);
+    if (isoTag && isoTag.rawValue > 0 && isoTag.rawValue < 409600) {
+      exif.iso = isoTag.rawValue;
+    }
+
+    const flTag = subIfd.get(0x920a);
+    if (flTag) {
+      const flVal = readRational(view, flTag.valueOffset, littleEndian);
+      if (flVal !== undefined && flVal > 0) {
+        exif.focalLength = `${Math.round(flVal)}mm`;
+      }
+    }
+
+    const lensTag = subIfd.get(0xa434);
+    if (lensTag) {
+      const lens = readAscii(bytes, lensTag.valueOffset, lensTag.count);
+      if (lens) exif.lens = lens;
+    }
+  }
+
+  return true;
+}
+
 /**
- * Pure TypeScript EXIF + image dimension reader for JPEG and PNG buffers.
+ * Extracts `ispe` image spatial extents and embedded TIFF EXIF payload (`Exif\0\0` + `II*`/`MM*`)
+ * from iPhone HEIC / HEIF ISO-BMFF containers.
+ */
+function parseHeicExif(bytes: Uint8Array, exif: PhotoExif): void {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+
+  // Scan for `ispe` box (fullbox: version/flags 4B + width 4B + height 4B)
+  for (let i = 4; i + 16 <= bytes.byteLength; i++) {
+    if (
+      bytes[i] === 0x69 && // i
+      bytes[i + 1] === 0x73 && // s
+      bytes[i + 2] === 0x70 && // p
+      bytes[i + 3] === 0x65 // e
+    ) {
+      const w = view.getUint32(i + 8, false);
+      const h = view.getUint32(i + 12, false);
+      if (w >= 16 && w <= 32768 && h >= 16 && h <= 32768) {
+        exif.width = w;
+        exif.height = h;
+        break;
+      }
+    }
+  }
+
+  // Scan for embedded EXIF header (`Exif\0\0`) followed by TIFF header (`II\x2a\x00` or `MM\x00\x2a`)
+  for (let i = 0; i + 14 <= bytes.byteLength; i++) {
+    if (
+      bytes[i] === 0x45 && // E
+      bytes[i + 1] === 0x78 && // x
+      bytes[i + 2] === 0x69 && // i
+      bytes[i + 3] === 0x66 && // f
+      bytes[i + 4] === 0x00 &&
+      bytes[i + 5] === 0x00
+    ) {
+      if (parseTiffBlockIntoExif(bytes, view, i + 6, exif)) {
+        return;
+      }
+    }
+  }
+}
+
+/**
+ * Pure TypeScript EXIF + image dimension reader for JPEG, PNG, and HEIC/HEIF buffers.
  * Never throws on truncated or malformed inputs.
  */
 export function parseImageExif(
@@ -117,6 +241,11 @@ export function parseImageExif(
   if (pngDims) {
     exif.width = pngDims.width || fallbackWidth;
     exif.height = pngDims.height || fallbackHeight;
+    return exif;
+  }
+
+  if (hasHeicMagicBytes(bytes)) {
+    parseHeicExif(bytes, exif);
     return exif;
   }
 
@@ -154,76 +283,7 @@ export function parseImageExif(
     if (marker === 0xe1 && segLength > 14) {
       const header = readAscii(bytes, offset + 2, 4);
       if (header === 'Exif') {
-        const tiffStart = offset + 8;
-        const endian = readAscii(bytes, tiffStart, 2);
-        const littleEndian = endian === 'II';
-        if (endian === 'II' || endian === 'MM') {
-          const firstIfdOffset = readUint32(view, tiffStart + 4, littleEndian);
-          const ifd0 = parseIfd(view, tiffStart, firstIfdOffset, littleEndian);
-
-          const makeTag = ifd0.get(0x010f);
-          const modelTag = ifd0.get(0x0110);
-          const dateTag = ifd0.get(0x0132);
-          const exifPtr = ifd0.get(0x8769);
-
-          const make = makeTag ? readAscii(bytes, makeTag.valueOffset, makeTag.count) : '';
-          const model = modelTag ? readAscii(bytes, modelTag.valueOffset, modelTag.count) : '';
-          if (model) {
-            exif.camera = make && !model.toLowerCase().startsWith(make.toLowerCase())
-              ? `${make} ${model}`
-              : model;
-          } else if (make) {
-            exif.camera = make;
-          }
-
-          if (dateTag) {
-            const parsed = parseExifDate(readAscii(bytes, dateTag.valueOffset, dateTag.count));
-            if (parsed) exif.takenAt = parsed;
-          }
-
-          if (exifPtr) {
-            const subIfd = parseIfd(view, tiffStart, exifPtr.rawValue, littleEndian);
-
-            const dtOrig = subIfd.get(0x9003);
-            if (dtOrig) {
-              const parsed = parseExifDate(readAscii(bytes, dtOrig.valueOffset, dtOrig.count));
-              if (parsed) exif.takenAt = parsed;
-            }
-
-            const expTag = subIfd.get(0x829a);
-            if (expTag) {
-              const expSec = readRational(view, expTag.valueOffset, littleEndian);
-              if (expSec !== undefined) exif.shutter = formatShutter(expSec);
-            }
-
-            const fNumTag = subIfd.get(0x829d);
-            if (fNumTag) {
-              const fVal = readRational(view, fNumTag.valueOffset, littleEndian);
-              if (fVal !== undefined && fVal > 0) {
-                exif.aperture = `f/${Number(fVal.toFixed(1))}`;
-              }
-            }
-
-            const isoTag = subIfd.get(0x8827);
-            if (isoTag && isoTag.rawValue > 0 && isoTag.rawValue < 409600) {
-              exif.iso = isoTag.rawValue;
-            }
-
-            const flTag = subIfd.get(0x920a);
-            if (flTag) {
-              const flVal = readRational(view, flTag.valueOffset, littleEndian);
-              if (flVal !== undefined && flVal > 0) {
-                exif.focalLength = `${Math.round(flVal)}mm`;
-              }
-            }
-
-            const lensTag = subIfd.get(0xa434);
-            if (lensTag) {
-              const lens = readAscii(bytes, lensTag.valueOffset, lensTag.count);
-              if (lens) exif.lens = lens;
-            }
-          }
-        }
+        parseTiffBlockIntoExif(bytes, view, offset + 8, exif);
       }
     }
 

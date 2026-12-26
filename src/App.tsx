@@ -8,6 +8,8 @@ import {
   hasActiveExifFilters,
   type GalleryFilterCriteria,
 } from './engine/filter';
+import { getHeicFallbackTip } from './engine/heic';
+import { detectInitialLocale } from './engine/privacy-audit';
 import {
   createInitialTriageState,
   estimateSlimmedStorage,
@@ -40,6 +42,7 @@ import {
   IconSun,
 } from './ui/icons';
 import { InspectorPanel } from './ui/InspectorPanel';
+import { PrivacyAuditPill } from './ui/PrivacyAuditPill';
 import { usePwaInstall } from './ui/pwa';
 import { ShortcutsModal } from './ui/ShortcutsModal';
 import { SingleStage } from './ui/SingleStage';
@@ -73,11 +76,13 @@ export function App() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const initialPrefs = useMemo(() => loadStoredPrefs(), []);
 
-  const [locale, setLocale] = useState<Locale>(() => {
-    const q = readUrlParam('lang');
-    if (q === 'zh' || q === 'en') return q;
-    return initialPrefs.locale === 'zh' ? 'zh' : 'en';
-  });
+  const [locale, setLocale] = useState<Locale>(() =>
+    detectInitialLocale(
+      typeof window !== 'undefined' ? window.location.search : '',
+      initialPrefs.locale,
+      typeof navigator !== 'undefined' ? navigator.language : '',
+    ),
+  );
 
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     const q = readUrlParam('theme');
@@ -108,6 +113,8 @@ export function App() {
     name: '',
   });
   const [isDemoMode, setIsDemoMode] = useState(true);
+  const [loadWarningMsg, setLoadWarningMsg] = useState<string | null>(null);
+  const [mobilePane, setMobilePane] = useState<'stacks' | 'stage' | 'inspector'>('stage');
 
   const t = TRANSLATIONS[locale];
 
@@ -204,6 +211,7 @@ export function App() {
 
   const handleLoadFiles = useCallback(async (files: File[]) => {
     if (files.length === 0) return;
+    setLoadWarningMsg(null);
     setProgress({ active: true, done: 0, total: files.length, name: files[0].name });
     try {
       const result = await analyzeLocalFilesInBrowser(
@@ -211,14 +219,29 @@ export function App() {
         mediaStoreRef.current,
         (done, total, name) => setProgress({ active: true, done, total, name }),
       );
+      if (result.warnings.length > 0) {
+        const heicNames = result.warnings
+          .filter((w) => w.reason === 'heic-unsupported')
+          .map((w) => w.fileName);
+        if (heicNames.length > 0) {
+          setLoadWarningMsg(getHeicFallbackTip(locale, heicNames));
+        } else {
+          setLoadWarningMsg(
+            locale === 'zh'
+              ? `部分图片无法本地解码（${result.warnings.map((w) => w.fileName).slice(0, 3).join(', ')}），已跳过。`
+              : `Skipped unreadable files (${result.warnings.map((w) => w.fileName).slice(0, 3).join(', ')}).`,
+          );
+        }
+      }
       if (result.photos.length > 0) {
         dispatch({ type: 'LOAD_SESSION', photos: result.photos, stacks: result.stacks });
         setIsDemoMode(false);
+        setMobilePane('stage');
       }
     } finally {
       setProgress({ active: false, done: 0, total: 0, name: '' });
     }
-  }, []);
+  }, [locale]);
 
   const handleOpenFolder = async () => {
     try {
@@ -397,7 +420,7 @@ export function App() {
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/jpeg,image/png,image/webp,image/avif"
+        accept="image/*,.heic,.heif"
         multiple
         style={{ display: 'none' }}
         onChange={(e) => {
@@ -413,15 +436,15 @@ export function App() {
           <div className="brand-lockup">
             <CullDeskMark className="brand-mark" />
             <div className="brand-text">
-              <span className="brand-title">{t.brandName}</span>
+              <span className="brand-title">
+                <span className="brand-title-full">{t.brandName}</span>
+                <span className="brand-title-short">CullDesk</span>
+              </span>
               <span className="brand-sub mono">{t.brandSub}</span>
             </div>
           </div>
 
-          <span className="local-pill mono">
-            <span className="local-dot" />
-            {t.localBadge}
-          </span>
+          <PrivacyAuditPill locale={locale} t={t} />
         </div>
 
         <nav className="topbar-center" aria-label="Workspace mode">
@@ -556,8 +579,25 @@ export function App() {
         }}
       />
 
+      {/* Graceful Actionable HEIC / Decode Fallback Banner */}
+      {loadWarningMsg && (
+        <div className="load-warning-banner" role="alert">
+          <span>{loadWarningMsg}</span>
+          <button
+            type="button"
+            className="exif-reset-btn"
+            onClick={() => setLoadWarningMsg(null)}
+          >
+            ×
+          </button>
+        </div>
+      )}
+
       {/* Main 3-Pane Workspace */}
-      <div className="workspace">
+      <div
+        className="workspace"
+        data-mobile-pane={state.viewMode === 'export' ? 'stage' : mobilePane}
+      >
         {/* Left Burst Stacks Navigator */}
         <aside className="stacks-rail" aria-label={t.stacksTitle}>
           <div className="rail-head">
@@ -697,7 +737,10 @@ export function App() {
                 <div
                   key={stack.id}
                   className={`stack-card ${isActive ? 'is-active' : ''}`}
-                  onClick={() => dispatch({ type: 'SELECT_STACK', stackId: stack.id })}
+                  onClick={() => {
+                    dispatch({ type: 'SELECT_STACK', stackId: stack.id });
+                    setMobilePane('stage');
+                  }}
                 >
                   <div className="stack-card-head">
                     <div className="stack-title-col">
@@ -750,6 +793,7 @@ export function App() {
                       onClick={(e) => {
                         e.stopPropagation();
                         dispatch({ type: 'SELECT_STACK', stackId: stack.id, openCompare: true });
+                        setMobilePane('stage');
                       }}
                     >
                       <IconCompare className="icon-12" />
@@ -845,6 +889,67 @@ export function App() {
           />
         )}
       </div>
+
+      {/* Mobile (<900px) Touch-Safe Bottom Navigation Switcher */}
+      <nav className="mobile-bottom-nav" aria-label="Mobile workspace navigation">
+        <button
+          type="button"
+          className={`mobile-nav-btn ${state.viewMode !== 'export' && mobilePane === 'stacks' ? 'active' : ''}`}
+          onClick={() => {
+            if (state.viewMode === 'export') dispatch({ type: 'SET_VIEW', viewMode: 'grid' });
+            setMobilePane('stacks');
+          }}
+        >
+          <IconLayers className="icon-14" />
+          <span>{t.mobileNavStacks}</span>
+        </button>
+        <button
+          type="button"
+          className={`mobile-nav-btn ${state.viewMode === 'grid' && mobilePane === 'stage' ? 'active' : ''}`}
+          onClick={() => {
+            dispatch({ type: 'SET_VIEW', viewMode: 'grid' });
+            setMobilePane('stage');
+          }}
+        >
+          <IconCrown className="icon-14" />
+          <span>{t.mobileNavStage}</span>
+        </button>
+        <button
+          type="button"
+          className={`mobile-nav-btn ${state.viewMode === 'compare' && mobilePane === 'stage' ? 'active' : ''}`}
+          onClick={() => {
+            dispatch({ type: 'SET_VIEW', viewMode: 'compare' });
+            setMobilePane('stage');
+          }}
+        >
+          <IconCompare className="icon-14" />
+          <span>{t.mobileNavCompare}</span>
+        </button>
+        <button
+          type="button"
+          className={`mobile-nav-btn ${state.viewMode !== 'export' && mobilePane === 'inspector' ? 'active' : ''}`}
+          onClick={() => {
+            if (state.viewMode === 'export') dispatch({ type: 'SET_VIEW', viewMode: 'grid' });
+            setMobilePane('inspector');
+          }}
+        >
+          <span className="mono" style={{ fontSize: 12, fontWeight: 700 }}>
+            {visibleSelectedPhoto?.metrics.compositeScore ?? '—'}
+          </span>
+          <span>{t.mobileNavInfo}</span>
+        </button>
+        <button
+          type="button"
+          className={`mobile-nav-btn ${state.viewMode === 'export' ? 'active' : ''}`}
+          onClick={() => {
+            dispatch({ type: 'SET_VIEW', viewMode: 'export' });
+            setMobilePane('stage');
+          }}
+        >
+          <IconDownload className="icon-14" />
+          <span>{t.mobileNavExport}</span>
+        </button>
+      </nav>
 
       {/* Slim Keyboard Shortcut Telemetry Footer */}
       <footer className="shortcut-bar mono">

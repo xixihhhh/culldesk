@@ -23,7 +23,7 @@
 
 **CullDesk（挑片台）** 是一款完全免费、开源、**可安装为本地离线桌面应用（PWA）**且**绝不上传任何私密照片到云端**的连拍挑片工具，定位为 **AfterShoot（$120/年）** 与 **Narrative Select（$180/年）** 的零成本开源平替。
 
-直接将旅行/人像照片文件夹拖入浏览器（全部运算在本地内存 + Web Worker 完成），或在终端运行 `npx culldesk scan ./trip-photos/`，即可自动将连拍照片折叠为**连拍分组（Burst Stacks）**、通过光学锐度算法自动评选每组**最佳精选（Crown Pick #1）**、使用 **200% / 400% 多图同步眼部放大镜** 与 **实时曝光溢出斑马纹（`H`）** 0.5 秒揪出闭眼、跑焦与过曝，按 **EXIF 机身/镜头/光圈/锐度** 精准筛选，并在 **200% 前后分屏对比**确认画质后安全瘦身释放数 GB 空间。
+直接将旅行/人像照片文件夹（含 **iPhone `.HEIC` / `.HEIF`**、JPEG、PNG、WebP、AVIF）拖入浏览器（全部运算与本地 WASM HEIC 解码均在浏览器内存 + Web Worker 完成），或在终端运行 `npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.3.0/culldesk-0.3.0.tgz culldesk scan ./trip-photos/`，即可自动将连拍照片折叠为**连拍分组（Burst Stacks）**、通过光学锐度算法自动评选每组**最佳精选（Crown Pick #1）**、使用 **200% / 400% 多图同步眼部放大镜** 与 **实时曝光溢出斑马纹（`H`）** 0.5 秒揪出闭眼、跑焦与过曝，点击顶栏「零上传」徽章可实时审计 `Uploaded Bytes: 0 B · External Requests: 0`，按 **EXIF 机身/镜头/光圈/锐度** 精准筛选，并在 **200% 前后分屏对比**确认画质后安全瘦身释放数 GB 空间。
 
 ### 实机演示 — 200% 同步眼部放大镜、曝光斑马纹（`H`）与 `P/X` 极速挑片
 
@@ -52,7 +52,7 @@
   - **Tenengrad（Sobel 梯度）边缘清晰度 + 微反差**：结合肤色与三分构图上移眼部加权区域，优先保障人像眼睛清晰。
   - **256 级直方图与动态范围审计**：精确统计高光溢出占比（`%`）、暗部死黑占比（`%`）与均值亮度，自动拦截过曝/欠曝废片。
   - **综合挑片评分（0–100）**：为每个连拍组自动戴上 **Crown Pick #1** 皇冠标记。
-- **零依赖 EXIF 解析器（`src/engine/exif.ts`）**：原生解析 JPEG APP1 TIFF（大小端兼容）相机型号、光圈、快门、ISO、焦距与拍摄时间，以及 PNG `IHDR` 尺寸。
+- **零依赖 EXIF 解析与 iPhone `.HEIC`/`.HEIF` 本地解码（`src/engine/exif.ts`、`src/engine/heic.ts`）**：原生解析 JPEG APP1 TIFF、PNG `IHDR` 与 iPhone HEIC/HEIF 内嵌 `Exif` 机身/镜头/参数，并通过本地打包、按需懒加载的纯本地 WASM `libheif-js` 解码 `.HEIC`/`.HEIF`（零外部 CDN），遇到不兼容变体自动给出清晰本地转换提示。
 
 ### 2. 200% 同步眼部放大镜、曝光斑马纹（`H`）与 EXIF 筛选栏
 - 同屏并排对比 2–4 张同组连拍；在任意一张图上拖动或点击，所有对比画面以 **60fps 亚像素级同步平移/缩放** 到完全一致的坐标位置。
@@ -89,20 +89,20 @@
 
 ```bash
 # 扫描本地照片文件夹，自动聚类连拍、计算锐度曝光并输出中文报告
-npx culldesk scan ./trip-photos/ --lang zh
+npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.3.0/culldesk-0.3.0.tgz culldesk scan ./trip-photos/ --lang zh
 
 # 一键生成 12 张 3 组连拍示例 JPEG 并立即体验 CLI 扫描
-npx culldesk demo ./sample-trip
-npx culldesk scan ./sample-trip --lang zh
+npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.3.0/culldesk-0.3.0.tgz culldesk demo ./sample-trip
+npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.3.0/culldesk-0.3.0.tgz culldesk scan ./sample-trip --lang zh
 
 # 导出结构化 JSON 报告并生成安全移出废片脚本
-npx culldesk scan ./trip-photos/ --json ./audit.json --generate-script ./move-rejects.sh
+npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.3.0/culldesk-0.3.0.tgz culldesk scan ./trip-photos/ --json ./audit.json --generate-script ./move-rejects.sh
 
 # 预览模式（dry-run）：查看将移入淘汰回收目录的文件清单但不改动磁盘
-npx culldesk scan ./trip-photos/ --move-rejects ./trip-photos/_culldesk_rejects --dry-run
+npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.3.0/culldesk-0.3.0.tgz culldesk scan ./trip-photos/ --move-rejects ./trip-photos/_culldesk_rejects --dry-run
 
 # 执行非破坏性安全移出（所有组内最佳精选保留在原目录）
-npx culldesk scan ./trip-photos/ --move-rejects ./trip-photos/_culldesk_rejects
+npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.3.0/culldesk-0.3.0.tgz culldesk scan ./trip-photos/ --move-rejects ./trip-photos/_culldesk_rejects
 ```
 
 ---

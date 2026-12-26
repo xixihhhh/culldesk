@@ -278,7 +278,7 @@ export function scanPhotoDirectory(dirPath: string, options: ScanOptions = {}): 
 
 /**
  * Writes the realistic 12-photo / 3-burst-stack demo dataset as real JPEG files with
- * authentic burst timestamps so users can test `npx culldesk scan <dir>` immediately.
+ * authentic burst timestamps so users can test `npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.3.0/culldesk-0.3.0.tgz culldesk scan <dir>` immediately.
  */
 export function writeDemoBurstDirectory(outDir: string, width = 480, height = 320): string[] {
   const resolved = resolve(outDir);

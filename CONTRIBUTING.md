@@ -25,7 +25,7 @@ npm test           # Run full Vitest suite
 - `src/engine/samples.ts` — Built-in 12-photo / 3-burst-stack realistic sample generator
 - `src/worker/analysis.worker.ts` — Off-main-thread browser Web Worker
 - `src/ui/` — Leica / Capture One Neutral Darkroom React interface
-- `src/cli/` — Local folder scanner & batch triage CLI (`npx culldesk scan`)
+- `src/cli/` — Local folder scanner & batch triage CLI (`npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.3.0/culldesk-0.3.0.tgz culldesk scan`)
 
 ## Pull Request Checklist
 

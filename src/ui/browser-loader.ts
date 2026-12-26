@@ -3,6 +3,7 @@ import { analyzeImageBuffer, type WorkerAnalyzeResponse } from '../engine/analyz
 import { clusterIntoBursts } from '../engine/burst';
 import { computeClippingMask } from '../engine/clipping';
 import { parseImageExif } from '../engine/exif';
+import { decodeHeicBuffer, HeicDecodeError, isHeicFile } from '../engine/heic';
 import { buildSampleGallerySession } from '../engine/samples';
 import { computePsnrDb, computeSplitPreviewMetrics, type SplitPreviewMetrics } from '../engine/slimmer-preview';
 import type {
@@ -145,6 +146,27 @@ class WorkerPool {
   }
 }
 
+async function rgbaToObjectUrl(image: RawImageData, quality = 0.94): Promise<string> {
+  const canvas = document.createElement('canvas');
+  canvas.width = image.width;
+  canvas.height = image.height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    throw new Error('2D Canvas context unavailable');
+  }
+  const imgData = ctx.createImageData(image.width, image.height);
+  imgData.data.set(image.data);
+  ctx.putImageData(imgData, 0, 0);
+  const blob = await new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob(
+      (b) => (b ? resolve(b) : reject(new Error('HEIC preview canvas encoding failed'))),
+      'image/jpeg',
+      quality,
+    );
+  });
+  return URL.createObjectURL(blob);
+}
+
 async function decodeFileToAnalysisCanvas(
   file: File,
   maxLongEdge = 960,
@@ -153,7 +175,23 @@ async function decodeFileToAnalysisCanvas(
   naturalWidth: number;
   naturalHeight: number;
   objectUrl: string;
+  exifBytes: ArrayBuffer;
 }> {
+  const probeBuffer = await file.slice(0, 64).arrayBuffer();
+  if (isHeicFile(file, probeBuffer)) {
+    const fullBuffer = await file.arrayBuffer();
+    const decoded = await decodeHeicBuffer(fullBuffer, { maxLongEdge });
+    const objectUrl = await rgbaToObjectUrl(decoded.fullImage, 0.94);
+    return {
+      image: decoded.image,
+      naturalWidth: decoded.naturalWidth,
+      naturalHeight: decoded.naturalHeight,
+      objectUrl,
+      exifBytes: fullBuffer,
+    };
+  }
+
+  const headSlice = await file.slice(0, 131072).arrayBuffer();
   const objectUrl = URL.createObjectURL(file);
   const img = await new Promise<HTMLImageElement>((resolve, reject) => {
     const el = new Image();
@@ -184,10 +222,17 @@ async function decodeFileToAnalysisCanvas(
     naturalWidth,
     naturalHeight,
     objectUrl,
+    exifBytes: headSlice,
   };
 }
 
-const IMAGE_EXT_RE = /\.(jpe?g|png|webp|avif)$/i;
+const IMAGE_EXT_RE = /\.(jpe?g|png|webp|avif|heic|heif)$/i;
+
+export interface LocalLoadWarning {
+  fileName: string;
+  reason: 'heic-unsupported' | 'decode-failed';
+  detail: string;
+}
 
 export function filterSupportedImageFiles(files: File[]): File[] {
   return files.filter(
@@ -197,20 +242,22 @@ export function filterSupportedImageFiles(files: File[]): File[] {
 
 /**
  * Analyzes local browser files 100% inside local RAM + Web Worker (zero network uploads).
+ * Supports JPEG, PNG, WebP, AVIF, and local WASM-decoded iPhone HEIC/HEIF with graceful fallback.
  */
 export async function analyzeLocalFilesInBrowser(
   files: File[],
   store: LoadedMediaStore,
   onProgress?: (done: number, total: number, currentName: string) => void,
-): Promise<{ photos: PhotoRecord[]; stacks: BurstStack[] }> {
+): Promise<{ photos: PhotoRecord[]; stacks: BurstStack[]; warnings: LocalLoadWarning[] }> {
   const validFiles = filterSupportedImageFiles(files);
   if (validFiles.length === 0) {
-    return { photos: [], stacks: [] };
+    return { photos: [], stacks: [], warnings: [] };
   }
 
   revokeMediaStore(store);
   const pool = new WorkerPool();
   const records: PhotoRecord[] = [];
+  const warnings: LocalLoadWarning[] = [];
 
   try {
     for (let i = 0; i < validFiles.length; i++) {
@@ -218,44 +265,50 @@ export async function analyzeLocalFilesInBrowser(
       onProgress?.(i, validFiles.length, file.name);
       const id = `local-${i + 1}-${file.lastModified}`;
 
-      const headSlice = await file.slice(0, 131072).arrayBuffer();
-      const { image, naturalWidth, naturalHeight, objectUrl } = await decodeFileToAnalysisCanvas(
-        file,
-        960,
-      );
-      store.objectUrls.push(objectUrl);
-      store.files.set(id, file);
-      store.rawFrames.set(id, image);
+      try {
+        const { image, naturalWidth, naturalHeight, objectUrl, exifBytes } =
+          await decodeFileToAnalysisCanvas(file, 960);
+        store.objectUrls.push(objectUrl);
+        store.files.set(id, file);
+        store.rawFrames.set(id, image);
 
-      const exif = parseImageExif(headSlice, naturalWidth, naturalHeight);
-      if (!exif.width) exif.width = naturalWidth;
-      if (!exif.height) exif.height = naturalHeight;
+        const exif = parseImageExif(exifBytes, naturalWidth, naturalHeight);
+        if (!exif.width) exif.width = naturalWidth;
+        if (!exif.height) exif.height = naturalHeight;
 
-      const analyzed = await pool.analyze(id, image);
-      records.push({
-        id,
-        name: file.name,
-        sizeBytes: file.size,
-        mimeType: file.type || 'image/jpeg',
-        lastModified: file.lastModified,
-        exif,
-        metrics: analyzed.metrics,
-        dHashHex: analyzed.dHashHex,
-        colorHistogram: analyzed.colorHistogram,
-        stackId: '',
-        isCrownPick: false,
-        flag: 'unflagged',
-        rating: 0,
-        previewUrl: objectUrl,
-        fullUrl: objectUrl,
-      });
+        const analyzed = await pool.analyze(id, image);
+        records.push({
+          id,
+          name: file.name,
+          sizeBytes: file.size,
+          mimeType: isHeicFile(file) ? 'image/heic' : file.type || 'image/jpeg',
+          lastModified: file.lastModified,
+          exif,
+          metrics: analyzed.metrics,
+          dHashHex: analyzed.dHashHex,
+          colorHistogram: analyzed.colorHistogram,
+          stackId: '',
+          isCrownPick: false,
+          flag: 'unflagged',
+          rating: 0,
+          previewUrl: objectUrl,
+          fullUrl: objectUrl,
+        });
+      } catch (err) {
+        warnings.push({
+          fileName: file.name,
+          reason: err instanceof HeicDecodeError || isHeicFile(file) ? 'heic-unsupported' : 'decode-failed',
+          detail: err instanceof Error ? err.message : 'Unable to decode image locally.',
+        });
+      }
     }
     onProgress?.(validFiles.length, validFiles.length, '');
   } finally {
     pool.dispose();
   }
 
-  return clusterIntoBursts(records);
+  const clustered = clusterIntoBursts(records);
+  return { ...clustered, warnings };
 }
 
 /**

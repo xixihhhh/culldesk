@@ -1,6 +1,6 @@
 {
   "name": "culldesk",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "100% local-first offline AI burst photo culler, synchronized 1:1 eye loupe, and lossless storage slimmer — free zero-upload alternative to AfterShoot & Narrative Select.",
   "keywords": [
     "photo-culling",
@@ -79,6 +79,7 @@
     "@types/react": "^18.3.20",
     "@types/react-dom": "^18.3.5",
     "@vitejs/plugin-react": "^4.4.1",
+    "libheif-js": "^1.23.7",
     "tsup": "^8.4.0",
     "typescript": "^5.8.3",
     "vite": "^6.3.5",

@@ -14,7 +14,7 @@ program
   .description(
     '100% local-first offline AI burst photo culler, sharpness analyzer, and safe reject-bin triage CLI.',
   )
-  .version('0.2.0');
+  .version('0.3.0');
 
 program
   .command('scan <dir>')
@@ -66,7 +66,7 @@ program
     try {
       const files = writeDemoBurstDirectory(outDir);
       process.stdout.write(
-        `Generated ${files.length} realistic multi-burst JPEG samples in ${resolve(outDir)}\nRun: npx culldesk scan ${outDir}\n`,
+        `Generated ${files.length} realistic multi-burst JPEG samples in ${resolve(outDir)}\nRun: npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.3.0/culldesk-0.3.0.tgz culldesk scan ${outDir}\n`,
       );
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);

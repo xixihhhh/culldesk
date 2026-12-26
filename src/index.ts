@@ -9,4 +9,6 @@ export * from './engine/analyzer';
 export * from './engine/clipping';
 export * from './engine/filter';
 export * from './engine/slimmer-preview';
+export * from './engine/heic';
+export * from './engine/privacy-audit';
 export * from './cli/scanner';
