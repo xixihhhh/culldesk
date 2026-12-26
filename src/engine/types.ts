@@ -6,6 +6,8 @@ export interface RawImageData {
 
 export type FlagStatus = 'pick' | 'reject' | 'unflagged';
 
+export type RawFormat = 'ARW' | 'CR2' | 'NEF' | 'RAF' | 'DNG' | 'RAW';
+
 export type QualityIssue =
   | 'motion-blur'
   | 'soft-focus'
@@ -23,6 +25,7 @@ export interface PhotoExif {
   shutter?: string;
   iso?: number;
   focalLength?: string;
+  orientation?: number;
   width: number;
   height: number;
 }
@@ -92,6 +95,8 @@ export interface PhotoRecord {
   rating: number; // 0..5
   previewUrl?: string;
   fullUrl?: string;
+  isRaw?: boolean;
+  rawFormat?: RawFormat;
   isDemo?: boolean;
   demoStackKey?: string;
   demoNoteEn?: string;

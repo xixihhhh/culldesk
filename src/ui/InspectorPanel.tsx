@@ -148,12 +148,25 @@ export function InspectorPanel({
 
       {/* EXIF & Perceptual Hash */}
       <div className="insp-section">
-        <span className="insp-eyebrow">{t.exifTitle}</span>
+        <div className="insp-label-row">
+          <span className="insp-eyebrow">{t.exifTitle}</span>
+          {photo.isRaw && (
+            <span className="badge-raw mono">
+              RAW{photo.rawFormat && photo.rawFormat !== 'RAW' ? ` · ${photo.rawFormat}` : ''}
+            </span>
+          )}
+        </div>
         <dl className="exif-grid">
           {exif.camera && (
             <>
               <dt>{t.camera}</dt>
               <dd>{exif.camera}</dd>
+            </>
+          )}
+          {exif.lens && (
+            <>
+              <dt>{locale === 'zh' ? '镜头' : 'Lens'}</dt>
+              <dd>{exif.lens}</dd>
             </>
           )}
           {opticsLine && (

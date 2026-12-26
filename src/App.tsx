@@ -9,6 +9,7 @@ import {
   type GalleryFilterCriteria,
 } from './engine/filter';
 import { getHeicFallbackTip } from './engine/heic';
+import { getRawFallbackTip, RAW_ACCEPT_ATTR } from './engine/raw-preview';
 import { detectInitialLocale } from './engine/privacy-audit';
 import {
   createInitialTriageState,
@@ -235,7 +236,12 @@ export function App() {
         const heicNames = result.warnings
           .filter((w) => w.reason === 'heic-unsupported')
           .map((w) => w.fileName);
-        if (heicNames.length > 0) {
+        const rawNames = result.warnings
+          .filter((w) => w.reason === 'raw-unsupported')
+          .map((w) => w.fileName);
+        if (rawNames.length > 0) {
+          setLoadWarningMsg(getRawFallbackTip(locale, rawNames));
+        } else if (heicNames.length > 0) {
           setLoadWarningMsg(getHeicFallbackTip(locale, heicNames));
         } else {
           setLoadWarningMsg(
@@ -461,7 +467,7 @@ export function App() {
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/*,.heic,.heif"
+        accept={`image/*,.heic,.heif,${RAW_ACCEPT_ATTR}`}
         multiple
         style={{ display: 'none' }}
         onChange={(e) => {
@@ -824,6 +830,11 @@ export function App() {
                         }}
                       >
                         {p.previewUrl && <img src={p.previewUrl} alt={p.name} draggable={false} />}
+                        {p.isRaw && (
+                          <span className="mini-raw-badge mono" title={p.rawFormat ?? 'RAW'}>
+                            RAW
+                          </span>
+                        )}
                         {p.isCrownPick && <span className="mini-crown-pip" />}
                       </div>
                     ))}

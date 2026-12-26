@@ -1,7 +1,7 @@
 {
   "name": "CullDesk — Local-First Offline Burst Photo Culler & Sync Eye Loupe",
   "short_name": "CullDesk",
-  "description": "100% local-first offline AI burst photo culler, 200% synchronized eye loupe, exposure clipping blinkies, EXIF search, and lossless WebP storage slimmer.",
+  "description": "100% local-first offline AI burst photo culler, Zero-WASM Camera RAW previewer (.ARW/.CR2/.NEF/.RAF/.DNG), 200% synchronized eye loupe, exposure clipping blinkies, EXIF search, and 1-click Picked Batch ZIP export.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -13,9 +13,14 @@
     {
       "action": "./",
       "accept": {
-        "image/*": [".jpg", ".jpeg", ".png", ".webp", ".avif", ".gif", ".bmp", ".heic", ".heif"],
+        "image/*": [".jpg", ".jpeg", ".png", ".webp", ".avif", ".gif", ".bmp", ".heic", ".heif", ".arw", ".cr2", ".nef", ".raf", ".dng"],
         "image/heic": [".heic"],
-        "image/heif": [".heif"]
+        "image/heif": [".heif"],
+        "image/x-sony-arw": [".arw"],
+        "image/x-canon-cr2": [".cr2"],
+        "image/x-nikon-nef": [".nef"],
+        "image/x-fuji-raf": [".raf"],
+        "image/x-adobe-dng": [".dng"]
       }
     }
   ],

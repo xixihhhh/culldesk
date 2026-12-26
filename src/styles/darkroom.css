@@ -2921,3 +2921,111 @@ kbd,
     font-weight: 600;
   }
 }
+
+/* ==========================================================================
+   v0.4.0 — Camera RAW Badge & 1-Click Picked Batch ZIP Export
+   ========================================================================== */
+
+.badge-raw {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 19px;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.film-raw-badge {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: rgba(11, 11, 12, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #f4f4f5;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  line-height: 1.2;
+  pointer-events: none;
+}
+
+.mini-raw-badge {
+  position: absolute;
+  left: 2px;
+  bottom: 2px;
+  padding: 1px 3px;
+  border-radius: 2px;
+  background: rgba(11, 11, 12, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #f4f4f5;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+  pointer-events: none;
+}
+
+.batch-zip-card {
+  margin-bottom: 14px;
+  border-color: var(--crown-border);
+}
+
+.batch-zip-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.batch-zip-checks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.batch-zip-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.batch-zip-check input {
+  accent-color: var(--crown);
+  width: 14px;
+  height: 14px;
+  cursor: pointer;
+}
+
+.batch-zip-cta {
+  height: 32px;
+  padding: 0 14px;
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .batch-zip-controls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .batch-zip-cta {
+    width: 100%;
+    justify-content: center;
+  }
+}

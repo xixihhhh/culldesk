@@ -1,4 +1,4 @@
-const CACHE_NAME = 'culldesk-pwa-v0.3.1';
+const CACHE_NAME = 'culldesk-pwa-v0.4.0';
 const CORE_ASSETS = [
   './',
   './index.html',

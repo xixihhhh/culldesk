@@ -1,14 +1,17 @@
-# CullDesk (挑片台) v0.3.0
+# CullDesk (挑片台) v0.4.0
 
-> 100% local-first, offline-installable PWA & CLI burst photo culler, 200% synchronized multi-photo eye loupe, real-time exposure clipping overlay ("Blinkies"), EXIF search & filter, and visually-lossless WebP/JPEG storage slimmer — free MIT alternative to AfterShoot & Narrative Select with zero cloud uploads.
+> 100% local-first, offline-installable PWA & CLI burst photo culler, Zero-WASM Camera RAW previewer (`.ARW`/`.CR2`/`.NEF`/`.RAF`/`.DNG`), 200% synchronized multi-photo eye loupe, real-time exposure clipping overlay ("Blinkies"), EXIF search & filter, 1-click Picked Batch ZIP export, and visually-lossless WebP/JPEG storage slimmer — free MIT alternative to AfterShoot & Narrative Select with zero cloud uploads.
 
 ## Live Offline PWA & Links
 - Live Offline Web Studio (PWA): https://xixihhhh.github.io/culldesk/
 - GitHub Repository: https://github.com/xixihhhh/culldesk
 - Releases & Tarballs: https://github.com/xixihhhh/culldesk/releases
+- Official CLI Tarball (v0.4.0): https://github.com/xixihhhh/culldesk/releases/download/v0.4.0/culldesk-0.4.0.tgz
 - Chinese Documentation: https://github.com/xixihhhh/culldesk/blob/main/README.zh-CN.md
 
 ## Core Capabilities
+- **Zero-WASM Camera RAW Embedded Preview Engine (`src/engine/raw-preview.ts`)**: Pure TypeScript binary parser extracting the largest full-size embedded JPEG preview and EXIF metadata (camera make/model, lens, focal length, aperture, shutter speed, ISO, orientation) in `<10ms` from Sony `.ARW`, Canon `.CR2`, Nikon `.NEF`, Adobe/Leica `.DNG` (IFD/SubIFD pointers + SOI `0xFFD8`..EOI `0xFFD9` fallback scanner), and Fujifilm `.RAF` (bytes `84..91`). Displays crisp `RAW` badges across burst stacks, filmstrip, stage, and 200% loupe.
+- **1-Click "Picked Batch ZIP Export" (`src/engine/zip-export.ts`)**: Zero-dependency local PKWARE ZIP generator bundling all Picked photos (choice of Original/RAW files or Slimmed WebP/JPEG resized exports) + Adobe Lightroom `.xmp` sidecars + structured `cull-manifest.json` in a single `.zip` download.
 - **Deterministic Local Computer Vision (`src/engine/`)**: 64-bit perceptual dHash + 48-bin RGB color histogram + EXIF timestamp burst clustering; subject/portrait eye-weighted Laplacian variance with directional motion-blur damping; Tenengrad Sobel edge crispness; 256-bin RGB+Luminance exposure audit.
 - **200% / 400% Synchronized Multi-Photo Eye Loupe**: Compare 2–4 burst frames side-by-side with 60fps locked sub-pixel panning, auto-snap to eyes/subject, and clickable mini-map insets.
 - **Real-Time Exposure Clipping Overlay ("Blinkies", `H`)**: Pixel-exact blown-highlight vermilion (`>=252`) and crushed-shadow steel-blue (`<=3`) overlay synchronized across both single view and 200% Sync Eye Loupe.
@@ -17,13 +20,13 @@
 - **Non-Destructive Safe Triage**: Never deletes originals. Exports Adobe Lightroom `.xmp` sidecars, CSV/JSON optical audits, ZIP archives, and OS-native `move-rejects.sh` / `move-rejects.bat` cleanup scripts.
 - **Client-Side iPhone `.HEIC` / `.HEIF` Decoding (`src/engine/heic.ts`)**: Lazy-loaded pure-local bundled `libheif-js` WASM decoder (zero external CDN), preserving EXIF metadata with graceful fallback tips for unsupported HDR variants.
 - **Live Zero-Upload Privacy Audit Popover**: Interactive `PerformanceObserver`-backed badge reporting live `Uploaded Bytes: 0 B · External Requests: 0` with Airplane Mode verification tip and automatic browser language detection.
-- **True Offline PWA & 390px Mobile UX**: Installable desktop/mobile web app with cache-first Service Worker (`sw.js`), touch-safe `<900px` bottom navigation, and zero analytics or network uploads.
+- **True Offline PWA, File Handling, Clipboard Paste & 390px Mobile UX**: Installable desktop/mobile PWA with `sw.js`, `file_handlers` (including `.arw`/`.cr2`/`.nef`/`.raf`/`.dng`/`.heic`), `Ctrl+V` paste, WebView guard, and touch-safe `<900px` bottom navigation.
 
 ## CLI Quickstart (Node.js >= 20)
-- `npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.3.0/culldesk-0.3.0.tgz culldesk demo ./sample-trip` — generate 12 realistic multi-burst JPEG samples
-- `npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.3.0/culldesk-0.3.0.tgz culldesk scan ./trip-photos/` — cluster bursts, score sharpness & exposure locally
-- `npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.3.0/culldesk-0.3.0.tgz culldesk scan ./trip-photos/ --json ./audit.json --generate-script ./move-rejects.sh`
-- `npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.3.0/culldesk-0.3.0.tgz culldesk scan ./trip-photos/ --move-rejects ./trip-photos/_culldesk_rejects --dry-run`
+- `npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.4.0/culldesk-0.4.0.tgz culldesk demo ./sample-trip` — generate 12 realistic multi-burst JPEG samples
+- `npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.4.0/culldesk-0.4.0.tgz culldesk scan ./trip-photos/` — cluster bursts (JPEG/PNG/RAW), score sharpness & exposure locally
+- `npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.4.0/culldesk-0.4.0.tgz culldesk scan ./trip-photos/ --json ./audit.json --generate-script ./move-rejects.sh`
+- `npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.4.0/culldesk-0.4.0.tgz culldesk scan ./trip-photos/ --move-rejects ./trip-photos/_culldesk_rejects --dry-run`
 
 ## Keyboard Shortcuts
 - `P` Pick · `X` Reject · `U` Clear · `1-5` Star Rating (`0` clears)

@@ -23,7 +23,13 @@
 
 **CullDesk（挑片台）** 是一款完全免费、开源、**可安装为本地离线桌面应用（PWA）**且**绝不上传任何私密照片到云端**的连拍挑片工具，定位为 **AfterShoot（$120/年）** 与 **Narrative Select（$180/年）** 的零成本开源平替。
 
-直接将旅行/人像照片文件夹（含 **iPhone `.HEIC` / `.HEIF`**、JPEG、PNG、WebP、AVIF）拖入浏览器（全部运算与本地 WASM HEIC 解码均在浏览器内存 + Web Worker 完成），或在终端运行 `npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.3.0/culldesk-0.3.0.tgz culldesk scan ./trip-photos/`，即可自动将连拍照片折叠为**连拍分组（Burst Stacks）**、通过光学锐度算法自动评选每组**最佳精选（Crown Pick #1）**、使用 **200% / 400% 多图同步眼部放大镜** 与 **实时曝光溢出斑马纹（`H`）** 0.5 秒揪出闭眼、跑焦与过曝，点击顶栏「零上传」徽章可实时审计 `Uploaded Bytes: 0 B · External Requests: 0`，按 **EXIF 机身/镜头/光圈/锐度** 精准筛选，并在 **200% 前后分屏对比**确认画质后安全瘦身释放数 GB 空间。
+直接将旅行/人像照片文件夹（含 **相机 RAW `.ARW`/`.CR2`/`.NEF`/`.RAF`/`.DNG`** 零 WASM 秒解、**iPhone `.HEIC` / `.HEIF`** 本地 WASM 解码，以及 JPEG、PNG、WebP、AVIF）拖入浏览器（全部运算均在浏览器内存 + Web Worker 完成），或在终端运行 `npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.4.0/culldesk-0.4.0.tgz culldesk scan ./trip-photos/`，即可自动将连拍照片折叠为**连拍分组（Burst Stacks）**、通过光学锐度算法自动评选每组**最佳精选（Crown Pick #1）**、使用 **200% / 400% 多图同步眼部放大镜** 与 **实时曝光溢出斑马纹（`H`）** 0.5 秒揪出闭眼、跑焦与过曝，点击顶栏「零上传」徽章可实时审计 `Uploaded Bytes: 0 B · External Requests: 0`，按 **EXIF 机身/镜头/光圈/锐度** 精准筛选，并一键将全部入选照片（原图/RAW 或无损瘦身 WebP/JPEG）+ Lightroom `.xmp` + `cull-manifest.json` 打包为单个 `.zip` 下载。
+
+## v0.4.0 核心升级亮点
+
+- **零 WASM 相机 RAW 内嵌预览解析引擎（`src/engine/raw-preview.ts`）**：纯 TypeScript 二进制解析器，无需加载庞大 WASM，`<10ms` 极速提取 **Sony `.ARW` / Canon `.CR2` / Nikon `.NEF` / Adobe·Leica `.DNG`**（TIFF IFD/SubIFD + `0xFFD8..0xFFD9` 最大帧回退扫描）及 **富士 `.RAF`**（文件头 84..91 字节偏移）的最大全尺寸内嵌 JPEG 预览与完整 EXIF（机身/镜头/焦段/光圈/快门/ISO/方向）。卡片自动展示清晰 **`RAW`** 徽章，完整支持连拍聚类、锐度评分、200% 同步眼部放大镜与 EXIF 筛选。
+- **一键打包入选照片 `.zip`（`src/engine/zip-export.ts`）**：零依赖纯本地 PKWARE ZIP 生成器，支持自由选择 **保留原文件（含 RAW）** 或 **无损瘦身 WebP/JPEG**，同步自动打包 **Adobe Lightroom `.xmp` 附属文件** 与 **`cull-manifest.json`** 清单。
+- **PWA 系统文件关联、剪贴板粘贴与内置浏览器提示**：`manifest.webmanifest` 已注册 `.arw`/`.cr2`/`.nef`/`.raf`/`.dng`/`.heic` 文件处理与 `window.launchQueue`，支持全局 `Ctrl+V / Cmd+V` 贴图及微信/小红书内置浏览器引导条。
 
 ### 实机演示 — 200% 同步眼部放大镜、曝光斑马纹（`H`）与 `P/X` 极速挑片
 
@@ -88,21 +94,21 @@
 需要 Node.js >= 20：
 
 ```bash
-# 扫描本地照片文件夹，自动聚类连拍、计算锐度曝光并输出中文报告
-npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.3.0/culldesk-0.3.0.tgz culldesk scan ./trip-photos/ --lang zh
+# 扫描本地照片文件夹（支持 JPEG / PNG / 相机 RAW），自动聚类连拍、计算锐度曝光并输出中文报告
+npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.4.0/culldesk-0.4.0.tgz culldesk scan ./trip-photos/ --lang zh
 
 # 一键生成 12 张 3 组连拍示例 JPEG 并立即体验 CLI 扫描
-npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.3.0/culldesk-0.3.0.tgz culldesk demo ./sample-trip
-npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.3.0/culldesk-0.3.0.tgz culldesk scan ./sample-trip --lang zh
+npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.4.0/culldesk-0.4.0.tgz culldesk demo ./sample-trip
+npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.4.0/culldesk-0.4.0.tgz culldesk scan ./sample-trip --lang zh
 
 # 导出结构化 JSON 报告并生成安全移出废片脚本
-npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.3.0/culldesk-0.3.0.tgz culldesk scan ./trip-photos/ --json ./audit.json --generate-script ./move-rejects.sh
+npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.4.0/culldesk-0.4.0.tgz culldesk scan ./trip-photos/ --json ./audit.json --generate-script ./move-rejects.sh
 
 # 预览模式（dry-run）：查看将移入淘汰回收目录的文件清单但不改动磁盘
-npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.3.0/culldesk-0.3.0.tgz culldesk scan ./trip-photos/ --move-rejects ./trip-photos/_culldesk_rejects --dry-run
+npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.4.0/culldesk-0.4.0.tgz culldesk scan ./trip-photos/ --move-rejects ./trip-photos/_culldesk_rejects --dry-run
 
 # 执行非破坏性安全移出（所有组内最佳精选保留在原目录）
-npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.3.0/culldesk-0.3.0.tgz culldesk scan ./trip-photos/ --move-rejects ./trip-photos/_culldesk_rejects
+npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.4.0/culldesk-0.4.0.tgz culldesk scan ./trip-photos/ --move-rejects ./trip-photos/_culldesk_rejects
 ```
 
 ---
@@ -117,7 +123,7 @@ npm install
 npm run dev        # 启动本地暗房开发服务器
 npm run typecheck  # 严格 TypeScript 类型检查
 npm run build      # 构建 CLI (dist/) + 静态离线 Web 应用 (docs/)
-npm test           # 运行全部 56 项 Vitest 单元测试与 CLI 集成测试
+npm test           # 运行全部 76 项 Vitest 单元测试与 CLI 集成测试
 ```
 
 ## 开源协议

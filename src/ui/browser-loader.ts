@@ -1,18 +1,30 @@
-import { zipSync } from 'fflate';
 import { analyzeImageBuffer, type WorkerAnalyzeResponse } from '../engine/analyzer';
 import { clusterIntoBursts } from '../engine/burst';
 import { computeClippingMask } from '../engine/clipping';
 import { parseImageExif } from '../engine/exif';
 import { decodeHeicBuffer, HeicDecodeError, isHeicFile } from '../engine/heic';
+import {
+  extractRawPreview,
+  isRawFile,
+  RawPreviewError,
+} from '../engine/raw-preview';
 import { buildSampleGallerySession } from '../engine/samples';
 import { computePsnrDb, computeSplitPreviewMetrics, type SplitPreviewMetrics } from '../engine/slimmer-preview';
 import type {
   BurstStack,
+  PhotoExif,
   PhotoRecord,
+  RawFormat,
   RawImageData,
   SlimmerConfig,
   SlimmerResultItem,
 } from '../engine/types';
+import {
+  buildPickedBatchZip,
+  createZipArchive,
+  type PickedBatchZipResult,
+  type PickedExportFilePayload,
+} from '../engine/zip-export';
 
 export interface LoadedMediaStore {
   files: Map<string, File>;
@@ -176,8 +188,59 @@ async function decodeFileToAnalysisCanvas(
   naturalHeight: number;
   objectUrl: string;
   exifBytes: ArrayBuffer;
+  extractedExif?: PhotoExif;
+  isRaw?: boolean;
+  rawFormat?: RawFormat;
 }> {
   const probeBuffer = await file.slice(0, 64).arrayBuffer();
+  if (isRawFile(file, probeBuffer)) {
+    const fullBuffer = await file.arrayBuffer();
+    const rawPreview = extractRawPreview(fullBuffer, file.name);
+    const jpegCopy = new Uint8Array(rawPreview.jpegBytes.byteLength);
+    jpegCopy.set(rawPreview.jpegBytes);
+    const previewBlob = new Blob([jpegCopy.buffer], { type: 'image/jpeg' });
+    const objectUrl = URL.createObjectURL(previewBlob);
+
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = (err) => reject(err);
+      el.src = objectUrl;
+    });
+
+    const naturalWidth = img.naturalWidth || img.width;
+    const naturalHeight = img.naturalHeight || img.height;
+    const longEdge = Math.max(naturalWidth, naturalHeight);
+    const scale = longEdge > maxLongEdge ? maxLongEdge / longEdge : 1;
+    const targetW = Math.max(16, Math.round(naturalWidth * scale));
+    const targetH = Math.max(16, Math.round(naturalHeight * scale));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = targetW;
+    canvas.height = targetH;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) {
+      throw new Error('2D Canvas context unavailable');
+    }
+    ctx.drawImage(img, 0, 0, targetW, targetH);
+    const imgData = ctx.getImageData(0, 0, targetW, targetH);
+
+    return {
+      image: { width: targetW, height: targetH, data: imgData.data },
+      naturalWidth,
+      naturalHeight,
+      objectUrl,
+      exifBytes: jpegCopy.buffer,
+      extractedExif: {
+        ...rawPreview.exif,
+        width: rawPreview.exif.width || naturalWidth,
+        height: rawPreview.exif.height || naturalHeight,
+      },
+      isRaw: true,
+      rawFormat: rawPreview.format,
+    };
+  }
+
   if (isHeicFile(file, probeBuffer)) {
     const fullBuffer = await file.arrayBuffer();
     const decoded = await decodeHeicBuffer(fullBuffer, { maxLongEdge });
@@ -226,11 +289,11 @@ async function decodeFileToAnalysisCanvas(
   };
 }
 
-const IMAGE_EXT_RE = /\.(jpe?g|png|webp|avif|heic|heif)$/i;
+const IMAGE_EXT_RE = /\.(jpe?g|png|webp|avif|heic|heif|arw|cr2|nef|raf|dng)$/i;
 
 export interface LocalLoadWarning {
   fileName: string;
-  reason: 'heic-unsupported' | 'decode-failed';
+  reason: 'heic-unsupported' | 'raw-unsupported' | 'decode-failed';
   detail: string;
 }
 
@@ -242,7 +305,7 @@ export function filterSupportedImageFiles(files: File[]): File[] {
 
 /**
  * Analyzes local browser files 100% inside local RAM + Web Worker (zero network uploads).
- * Supports JPEG, PNG, WebP, AVIF, and local WASM-decoded iPhone HEIC/HEIF with graceful fallback.
+ * Supports JPEG, PNG, WebP, AVIF, Zero-WASM Camera RAW (.ARW/.CR2/.NEF/.RAF/.DNG), and local WASM-decoded iPhone HEIC/HEIF.
  */
 export async function analyzeLocalFilesInBrowser(
   files: File[],
@@ -266,13 +329,21 @@ export async function analyzeLocalFilesInBrowser(
       const id = `local-${i + 1}-${file.lastModified}`;
 
       try {
-        const { image, naturalWidth, naturalHeight, objectUrl, exifBytes } =
-          await decodeFileToAnalysisCanvas(file, 960);
+        const {
+          image,
+          naturalWidth,
+          naturalHeight,
+          objectUrl,
+          exifBytes,
+          extractedExif,
+          isRaw,
+          rawFormat,
+        } = await decodeFileToAnalysisCanvas(file, 960);
         store.objectUrls.push(objectUrl);
         store.files.set(id, file);
         store.rawFrames.set(id, image);
 
-        const exif = parseImageExif(exifBytes, naturalWidth, naturalHeight);
+        const exif = extractedExif ?? parseImageExif(exifBytes, naturalWidth, naturalHeight);
         if (!exif.width) exif.width = naturalWidth;
         if (!exif.height) exif.height = naturalHeight;
 
@@ -281,7 +352,11 @@ export async function analyzeLocalFilesInBrowser(
           id,
           name: file.name,
           sizeBytes: file.size,
-          mimeType: isHeicFile(file) ? 'image/heic' : file.type || 'image/jpeg',
+          mimeType: isRaw
+            ? `image/x-${(rawFormat ?? 'raw').toLowerCase()}`
+            : isHeicFile(file)
+              ? 'image/heic'
+              : file.type || 'image/jpeg',
           lastModified: file.lastModified,
           exif,
           metrics: analyzed.metrics,
@@ -293,11 +368,18 @@ export async function analyzeLocalFilesInBrowser(
           rating: 0,
           previewUrl: objectUrl,
           fullUrl: objectUrl,
+          isRaw,
+          rawFormat,
         });
       } catch (err) {
         warnings.push({
           fileName: file.name,
-          reason: err instanceof HeicDecodeError || isHeicFile(file) ? 'heic-unsupported' : 'decode-failed',
+          reason:
+            err instanceof RawPreviewError || isRawFile(file)
+              ? 'raw-unsupported'
+              : err instanceof HeicDecodeError || isHeicFile(file)
+                ? 'heic-unsupported'
+                : 'decode-failed',
           detail: err instanceof Error ? err.message : 'Unable to decode image locally.',
         });
       }
@@ -490,14 +572,82 @@ export function downloadFilesAsZip(
   entries: Array<{ name: string; bytes: Uint8Array }>,
   zipName: string,
 ): void {
-  const record: Record<string, Uint8Array> = {};
-  for (const entry of entries) {
-    record[entry.name] = entry.bytes;
-  }
-  const zipped = zipSync(record, { level: 0 });
+  const zipped = createZipArchive(
+    entries.map((entry) => ({
+      name: entry.name,
+      data: entry.bytes,
+    })),
+  );
   const copy = new Uint8Array(zipped.byteLength);
   copy.set(zipped);
   triggerDownloadBlob(new Blob([copy.buffer], { type: 'application/zip' }), zipName);
+}
+
+/**
+ * 1-Click "Picked Batch ZIP Export" (Zero-dependency local ZIP generator).
+ * Bundles all Picked photos (Original files OR Slimmed WebP/JPEG exports) +
+ * Lightroom `.xmp` sidecars + `cull-manifest.json` in a single local `.zip` download.
+ */
+export async function exportPickedBatchZip(
+  photos: PhotoRecord[],
+  stacks: BurstStack[],
+  store: LoadedMediaStore,
+  options: {
+    mode: 'original' | 'slimmed';
+    slimmerConfig: SlimmerConfig;
+    includeXmp?: boolean;
+    includeManifest?: boolean;
+  },
+): Promise<PickedBatchZipResult | null> {
+  const picks = photos.filter((p) => p.flag === 'pick');
+  const targets = picks.length > 0 ? picks : photos.filter((p) => p.isCrownPick);
+  if (targets.length === 0) return null;
+
+  const items: PickedExportFilePayload[] = [];
+  for (const photo of targets) {
+    if (options.mode === 'original') {
+      const localFile = store.files.get(photo.id);
+      if (localFile) {
+        items.push({
+          photo,
+          fileName: photo.name,
+          bytes: new Uint8Array(await localFile.arrayBuffer()),
+        });
+      } else {
+        const { blob } = await reencodePhotoBlob(photo, store, {
+          format: 'image/jpeg',
+          quality: 0.95,
+          maxLongEdge: 0,
+        });
+        items.push({
+          photo,
+          fileName: photo.name,
+          bytes: new Uint8Array(await blob.arrayBuffer()),
+        });
+      }
+    } else {
+      const { blob, outputName } = await reencodePhotoBlob(photo, store, options.slimmerConfig);
+      items.push({
+        photo,
+        fileName: outputName,
+        bytes: new Uint8Array(await blob.arrayBuffer()),
+      });
+    }
+  }
+
+  const built = buildPickedBatchZip({
+    items,
+    stacks,
+    mode: options.mode,
+    includeXmp: options.includeXmp ?? true,
+    includeManifest: options.includeManifest ?? true,
+    slimmerConfig: options.mode === 'slimmed' ? options.slimmerConfig : undefined,
+  });
+
+  const copy = new Uint8Array(built.zipBytes.byteLength);
+  copy.set(built.zipBytes);
+  triggerDownloadBlob(new Blob([copy.buffer], { type: 'application/zip' }), built.fileName);
+  return built;
 }
 
 export async function exportOriginalPicksZip(

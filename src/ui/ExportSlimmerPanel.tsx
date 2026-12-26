@@ -16,6 +16,7 @@ import type { Locale, Translations } from '../i18n/translations';
 import {
   downloadFilesAsZip,
   exportOriginalPicksZip,
+  exportPickedBatchZip,
   renderSingleSlimPreview,
   runLiveSlimmerBenchmark,
   savePicksToLocalFolder,
@@ -40,7 +41,11 @@ export function ExportSlimmerPanel({ photos, stacks, mediaStore, locale, t }: Ex
     quality: 0.88,
     maxLongEdge: 0,
   });
-  const [busy, setBusy] = useState<'idle' | 'bench' | 'zip' | 'origZip' | 'folder'>('idle');
+  const [busy, setBusy] = useState<'idle' | 'bench' | 'zip' | 'origZip' | 'folder' | 'batchZip'>('idle');
+  const [batchZipMode, setBatchZipMode] = useState<'original' | 'slimmed'>('original');
+  const [batchIncludeXmp, setBatchIncludeXmp] = useState(true);
+  const [batchIncludeManifest, setBatchIncludeManifest] = useState(true);
+  const [batchZipSummary, setBatchZipSummary] = useState<string>('');
   const [liveResult, setLiveResult] = useState<{
     items: SlimmerResultItem[];
     totalOriginalBytes: number;
@@ -59,6 +64,10 @@ export function ExportSlimmerPanel({ photos, stacks, mediaStore, locale, t }: Ex
 
   const rejectedPhotos = useMemo(() => photos.filter((p) => p.flag === 'reject'), [photos]);
   const pickedPhotos = useMemo(() => photos.filter((p) => p.flag === 'pick'), [photos]);
+  const batchTargetCount = useMemo(() => {
+    if (pickedPhotos.length > 0) return pickedPhotos.length;
+    return photos.filter((p) => p.isCrownPick).length;
+  }, [pickedPhotos, photos]);
 
   const previewPhoto = useMemo(() => {
     const byId = photos.find((p) => p.id === previewPhotoId);
@@ -194,6 +203,30 @@ export function ExportSlimmerPanel({ photos, stacks, mediaStore, locale, t }: Ex
     );
   };
 
+  const handlePickedBatchZip = async () => {
+    setBusy('batchZip');
+    setStatusMessage('');
+    setBatchZipSummary('');
+    try {
+      const built = await exportPickedBatchZip(photos, stacks, mediaStore, {
+        mode: batchZipMode,
+        slimmerConfig: config,
+        includeXmp: batchIncludeXmp,
+        includeManifest: batchIncludeManifest,
+      });
+      if (built) {
+        const msg =
+          locale === 'zh'
+            ? `已打包 ${built.fileName}：${built.manifest.summary.pickedCount} 张照片${batchIncludeXmp ? ` + ${built.manifest.summary.xmpCount} 个 .xmp` : ''}${batchIncludeManifest ? ' + cull-manifest.json' : ''}（${formatBytes(built.totalBytes)}）`
+            : `Packed ${built.fileName}: ${built.manifest.summary.pickedCount} picks${batchIncludeXmp ? ` + ${built.manifest.summary.xmpCount} .xmp` : ''}${batchIncludeManifest ? ' + cull-manifest.json' : ''} (${formatBytes(built.totalBytes)})`;
+        setBatchZipSummary(msg);
+        setStatusMessage(msg);
+      }
+    } finally {
+      setBusy('idle');
+    }
+  };
+
   const handleOriginalZip = async () => {
     setBusy('origZip');
     try {
@@ -241,6 +274,70 @@ export function ExportSlimmerPanel({ photos, stacks, mediaStore, locale, t }: Ex
             <strong className="text-crown">{estimate.totalSavedPct}%</strong>
           </div>
         </div>
+      </div>
+
+      {/* 1-Click Picked Batch ZIP Export (Zero-Dependency Local ZIP Generator) */}
+      <div className="darkroom-card batch-zip-card" data-testid="picked-batch-zip-card">
+        <div className="card-head">
+          <div>
+            <h3>{t.batchZipTitle}</h3>
+            <p className="card-desc">{t.batchZipSubtitle}</p>
+          </div>
+          <span className="badge-raw mono">{t.batchZipZeroDepTag}</span>
+        </div>
+
+        <div className="batch-zip-controls">
+          <div className="seg-group" role="group" aria-label={t.batchZipTitle}>
+            <button
+              type="button"
+              className={`seg-btn ${batchZipMode === 'original' ? 'active' : ''}`}
+              onClick={() => setBatchZipMode('original')}
+            >
+              {t.batchZipModeOriginal}
+            </button>
+            <button
+              type="button"
+              className={`seg-btn ${batchZipMode === 'slimmed' ? 'active' : ''}`}
+              onClick={() => setBatchZipMode('slimmed')}
+            >
+              {t.batchZipModeSlimmed}
+            </button>
+          </div>
+
+          <div className="batch-zip-checks">
+            <label className="batch-zip-check">
+              <input
+                type="checkbox"
+                checked={batchIncludeXmp}
+                onChange={(e) => setBatchIncludeXmp(e.target.checked)}
+              />
+              <span className="mono">{t.batchZipIncludeXmp}</span>
+            </label>
+            <label className="batch-zip-check">
+              <input
+                type="checkbox"
+                checked={batchIncludeManifest}
+                onChange={(e) => setBatchIncludeManifest(e.target.checked)}
+              />
+              <span className="mono">{t.batchZipIncludeManifest}</span>
+            </label>
+          </div>
+
+          <button
+            type="button"
+            className="btn-amber batch-zip-cta"
+            disabled={busy !== 'idle' || batchTargetCount === 0}
+            onClick={() => void handlePickedBatchZip()}
+            data-testid="picked-batch-zip-btn"
+          >
+            <IconDownload className="icon-14" />
+            <span>
+              {busy === 'batchZip' ? t.batchZipPacking : t.batchZipAction(batchTargetCount)}
+            </span>
+          </button>
+        </div>
+
+        {batchZipSummary && <p className="export-status mono">{batchZipSummary}</p>}
       </div>
 
       {/* Interactive 200% Before / After Storage Slimmer Split Preview */}

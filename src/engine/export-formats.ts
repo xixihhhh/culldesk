@@ -55,13 +55,13 @@ export function generateLightroomXmp(photo: PhotoRecord): string {
 
   return [
     '<?xpacket begin="\uFEFF" id="W5M0MpCehiHzreSzNTczkc9d"?>',
-    '<x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="CullDesk 0.1.0">',
+    '<x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="CullDesk 0.4.0">',
     '  <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">',
     '    <rdf:Description rdf:about=""',
     '      xmlns:xmp="http://ns.adobe.com/xap/1.0/"',
     '      xmlns:photoshop="http://ns.adobe.com/photoshop/1.0/"',
     '      xmlns:dc="http://purl.org/dc/elements/1.1/"',
-    `      xmp:CreatorTool="CullDesk Local Darkroom 0.1.0"`,
+    `      xmp:CreatorTool="CullDesk Local Darkroom 0.4.0"`,
     `      xmp:Rating="${rating}"`,
     label ? `      xmp:Label="${label}"` : '',
     `      photoshop:Instructions="${escapeXml(summary)}">`,
@@ -167,7 +167,7 @@ export function generateAuditJson(photos: PhotoRecord[], stacks: BurstStack[]): 
   return `${JSON.stringify(
     {
       tool: 'CullDesk',
-      version: '0.1.0',
+      version: '0.4.0',
       generatedAt: new Date().toISOString(),
       summary: {
         totalPhotos: photos.length,

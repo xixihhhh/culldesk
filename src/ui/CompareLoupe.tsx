@@ -290,6 +290,9 @@ export function CompareLoupe({
                 <div className="pane-hud-top">
                   <div className="pane-badges">
                     <span className="pane-filename mono">{photo.name}</span>
+                    {photo.isRaw && (
+                      <span className="badge-raw mono">{photo.rawFormat ?? 'RAW'}</span>
+                    )}
                     {photo.isCrownPick && (
                       <span className="badge-crown">
                         <IconCrown className="icon-12" />

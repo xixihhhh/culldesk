@@ -122,7 +122,9 @@ describe('PWA Manifest, Safe-Area, 404 & Service Worker Precaching Integrity', (
     const accept = manifest.file_handlers![0].accept;
     expect(Object.keys(accept)).toContain('image/*');
     const allExts = Object.values(accept).flat();
-    expect(allExts).toEqual(expect.arrayContaining(['.heic', '.heif']));
+    expect(allExts).toEqual(
+      expect.arrayContaining(['.heic', '.heif', '.arw', '.cr2', '.nef', '.raf', '.dng']),
+    );
 
     const html = readFileSync(resolve(root, 'index.html'), 'utf8');
     expect(html).toContain('viewport-fit=cover');

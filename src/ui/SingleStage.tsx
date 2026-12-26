@@ -90,6 +90,11 @@ export function SingleStage({
               {stack.photoIds.length} {t.framesUnit} · {t.similarity} {stack.avgSimilarity}%
             </span>
           )}
+          {selectedPhoto.isRaw && (
+            <span className="badge-raw mono" data-testid="stage-raw-badge">
+              RAW{selectedPhoto.rawFormat && selectedPhoto.rawFormat !== 'RAW' ? ` · ${selectedPhoto.rawFormat}` : ''}
+            </span>
+          )}
           {selectedPhoto.isCrownPick && (
             <span className="badge-crown">
               <IconCrown className="icon-12" />
@@ -238,6 +243,9 @@ export function SingleStage({
           {/* Subtle status overlay corner */}
           <div className="single-corner-hud">
             <span className="mono">{selectedPhoto.name}</span>
+            {selectedPhoto.isRaw && (
+              <span className="badge-raw mono">{selectedPhoto.rawFormat ?? 'RAW'}</span>
+            )}
             {selectedPhoto.flag === 'pick' && (
               <span className="status-tag tag-pick">
                 <IconCheck className="icon-12" />
@@ -288,6 +296,11 @@ export function SingleStage({
             >
               <div className="film-thumb-wrap">
                 {photo.previewUrl && <img src={photo.previewUrl} alt={photo.name} draggable={false} />}
+                {photo.isRaw && (
+                  <span className="film-raw-badge mono" title={photo.rawFormat ?? 'RAW'}>
+                    RAW
+                  </span>
+                )}
                 {photo.isCrownPick && (
                   <span className="film-crown" title={t.crownWinner}>
                     <IconCrown className="icon-10" />

@@ -115,8 +115,13 @@ function parseTiffBlockIntoExif(
 
   const makeTag = ifd0.get(0x010f);
   const modelTag = ifd0.get(0x0110);
+  const orientTag = ifd0.get(0x0112);
   const dateTag = ifd0.get(0x0132);
   const exifPtr = ifd0.get(0x8769);
+
+  if (orientTag && orientTag.rawValue >= 1 && orientTag.rawValue <= 8) {
+    exif.orientation = orientTag.rawValue;
+  }
 
   const make = makeTag ? readAscii(bytes, makeTag.valueOffset, makeTag.count) : '';
   const model = modelTag ? readAscii(bytes, modelTag.valueOffset, modelTag.count) : '';

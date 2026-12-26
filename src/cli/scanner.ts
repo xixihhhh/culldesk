@@ -14,11 +14,12 @@ import { PNG } from 'pngjs';
 import { clusterIntoBursts, extractBurstFeatures } from '../engine/burst';
 import { parseImageExif } from '../engine/exif';
 import { analyzePhotoQuality } from '../engine/quality';
+import { extractRawPreview, isRawFileName } from '../engine/raw-preview';
 import { generateSampleBurstFrames } from '../engine/samples';
 import { formatBytes, generateCleanupScript } from '../engine/triage';
-import type { BurstStack, PhotoRecord, RawImageData } from '../engine/types';
+import type { BurstStack, PhotoExif, PhotoRecord, RawFormat, RawImageData } from '../engine/types';
 
-const SUPPORTED_EXTS = new Set(['.jpg', '.jpeg', '.png']);
+const SUPPORTED_EXTS = new Set(['.jpg', '.jpeg', '.png', '.arw', '.cr2', '.nef', '.raf', '.dng']);
 
 export interface ScanOptions {
   recursive?: boolean;
@@ -75,9 +76,42 @@ export function decodeImageFile(filePath: string): {
   image: RawImageData;
   bytes: Buffer;
   mimeType: string;
+  isRaw?: boolean;
+  rawFormat?: RawFormat;
+  extractedExif?: PhotoExif;
 } {
   const bytes = readFileSync(filePath);
   const ext = extname(filePath).toLowerCase();
+
+  if (isRawFileName(filePath)) {
+    const rawPreview = extractRawPreview(bytes, basename(filePath));
+    const decoded = jpeg.decode(rawPreview.jpegBytes, {
+      useTArray: true,
+      formatAsRGBA: true,
+      tolerantDecoding: true,
+      maxMemoryUsageInMB: 512,
+    });
+    return {
+      image: {
+        width: decoded.width,
+        height: decoded.height,
+        data: new Uint8ClampedArray(
+          decoded.data.buffer,
+          decoded.data.byteOffset,
+          decoded.data.byteLength,
+        ),
+      },
+      bytes,
+      mimeType: `image/x-${rawPreview.format.toLowerCase()}`,
+      isRaw: true,
+      rawFormat: rawPreview.format,
+      extractedExif: {
+        ...rawPreview.exif,
+        width: rawPreview.exif.width || decoded.width,
+        height: rawPreview.exif.height || decoded.height,
+      },
+    };
+  }
 
   if (ext === '.png') {
     const png = PNG.sync.read(bytes);
@@ -154,8 +188,8 @@ export function scanPhotoDirectory(dirPath: string, options: ScanOptions = {}): 
 
   files.forEach((filePath, idx) => {
     const stat = statSync(filePath);
-    const { image, bytes, mimeType } = decodeImageFile(filePath);
-    const exif = parseImageExif(bytes, image.width, image.height);
+    const { image, bytes, mimeType, isRaw, rawFormat, extractedExif } = decodeImageFile(filePath);
+    const exif = extractedExif ?? parseImageExif(bytes, image.width, image.height);
     const metrics = analyzePhotoQuality(image);
     const burst = extractBurstFeatures(image);
 
@@ -174,6 +208,8 @@ export function scanPhotoDirectory(dirPath: string, options: ScanOptions = {}): 
       isCrownPick: false,
       flag: 'unflagged',
       rating: 0,
+      isRaw,
+      rawFormat,
     });
   });
 
@@ -278,7 +314,7 @@ export function scanPhotoDirectory(dirPath: string, options: ScanOptions = {}): 
 
 /**
  * Writes the realistic 12-photo / 3-burst-stack demo dataset as real JPEG files with
- * authentic burst timestamps so users can test `npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.3.0/culldesk-0.3.0.tgz culldesk scan <dir>` immediately.
+ * authentic burst timestamps so users can test `npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.4.0/culldesk-0.4.0.tgz culldesk scan <dir>` immediately.
  */
 export function writeDemoBurstDirectory(outDir: string, width = 480, height = 320): string[] {
   const resolved = resolve(outDir);
