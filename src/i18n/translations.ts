@@ -1,0 +1,291 @@
+export type Locale = 'en' | 'zh';
+
+export interface Translations {
+  brandName: string;
+  brandSub: string;
+  localBadge: string;
+  viewGrid: string;
+  viewCompare: string;
+  viewExport: string;
+  filterAll: string;
+  filterPicks: string;
+  filterRejects: string;
+  filterCrowns: string;
+  autoCull: string;
+  openFolder: string;
+  loadSamples: string;
+  stacksTitle: string;
+  compareStack: string;
+  compareAll4: string;
+  framesUnit: string;
+  similarity: string;
+  crownPick: string;
+  crownWinner: string;
+  pickAction: string;
+  rejectAction: string;
+  unflagAction: string;
+  picked: string;
+  rejected: string;
+  unflagged: string;
+  loupeToggle: string;
+  afBoxToggle: string;
+  syncLocked: string;
+  snapSubject: string;
+  zoomFit: string;
+  inspectorScore: string;
+  histogram: string;
+  blownLabel: string;
+  crushedLabel: string;
+  meanLuma: string;
+  opticalMetrics: string;
+  subjectSharpness: string;
+  edgeCrispness: string;
+  microContrast: string;
+  dynamicRange: string;
+  exifTitle: string;
+  camera: string;
+  optics: string;
+  resolution: string;
+  fileSize: string;
+  perceptualHash: string;
+  focalTarget: string;
+  focalPortrait: string;
+  focalSubject: string;
+  focalCenter: string;
+  storageSummary: string;
+  estSavings: string;
+  dropHintTitle: string;
+  dropHintSub: string;
+  analyzingTitle: string;
+  analyzingSub: string;
+  exportTitle: string;
+  exportSubtitle: string;
+  safeTriageCard: string;
+  safeTriageDesc: string;
+  downloadSh: string;
+  downloadBat: string;
+  exportOriginalZip: string;
+  saveToFolder: string;
+  slimmerCard: string;
+  slimmerDesc: string;
+  outputFormat: string;
+  qualityLabel: string;
+  maxDimension: string;
+  originalDim: string;
+  runBenchmark: string;
+  benchmarkRunning: string;
+  downloadSlimZip: string;
+  exportingZip: string;
+  origSize: string;
+  slimSize: string;
+  savedLabel: string;
+  reclaimedRejects: string;
+  shortcutBar: string;
+  issueLabels: Record<string, string>;
+  exposureLabels: Record<string, string>;
+  compareHint: string;
+  noPhotosInFilter: string;
+  resetFilter: string;
+  demoNotice: string;
+}
+
+export const TRANSLATIONS: Record<Locale, Translations> = {
+  en: {
+    brandName: 'CullDesk',
+    brandSub: 'LOCAL DARKROOM',
+    localBadge: '100% Local RAM · Zero Upload',
+    viewGrid: 'Stacks',
+    viewCompare: 'Compare Loupe',
+    viewExport: 'Export & Slim',
+    filterAll: 'All',
+    filterPicks: 'Picks',
+    filterRejects: 'Rejects',
+    filterCrowns: 'Crowns',
+    autoCull: 'Auto-Cull',
+    openFolder: 'Open Folder',
+    loadSamples: 'Demo Bursts',
+    stacksTitle: 'BURST STACKS',
+    compareStack: 'Compare',
+    compareAll4: 'Compare Burst in 200% Eye Loupe',
+    framesUnit: 'shots',
+    similarity: 'sim',
+    crownPick: 'CROWN #1',
+    crownWinner: 'Best Sharpness & Exposure in Stack',
+    pickAction: 'Pick',
+    rejectAction: 'Reject',
+    unflagAction: 'Clear',
+    picked: 'PICKED',
+    rejected: 'REJECT',
+    unflagged: 'UNFLAGGED',
+    loupeToggle: '200% Loupe',
+    afBoxToggle: 'AF Zone',
+    syncLocked: 'SYNC PAN LOCKED',
+    snapSubject: 'Snap to Eye / Subject',
+    zoomFit: '100%',
+    inspectorScore: 'CROWN PICK SCORE',
+    histogram: 'HISTOGRAM · 256-BIN',
+    blownLabel: 'Blown',
+    crushedLabel: 'Crushed',
+    meanLuma: 'Mean',
+    opticalMetrics: 'OPTICAL TELEMETRY',
+    subjectSharpness: 'Subject Sharpness (Laplacian)',
+    edgeCrispness: 'Edge Crispness (Tenengrad)',
+    microContrast: 'Micro-Contrast',
+    dynamicRange: 'Exposure & Dynamic Range',
+    exifTitle: 'EXIF & PERCEPTUAL HASH',
+    camera: 'Camera',
+    optics: 'Optics',
+    resolution: 'Resolution',
+    fileSize: 'File Size',
+    perceptualHash: '64-bit dHash',
+    focalTarget: 'AF Target',
+    focalPortrait: 'Portrait Eye Zone',
+    focalSubject: 'High-Detail Subject',
+    focalCenter: 'Center Frame',
+    storageSummary: 'SESSION TELEMETRY',
+    estSavings: 'Est. Reclaimable',
+    dropHintTitle: 'Drop Local Photo Folder or JPEG / PNG / WebP Files',
+    dropHintSub: 'Analyzed 100% inside local browser RAM & Web Worker — zero cloud upload.',
+    analyzingTitle: 'Analyzing Burst Stacks & Optical Sharpness…',
+    analyzingSub: 'Computing 64-bit dHash, Laplacian variance, Tenengrad edges & exposure histograms locally',
+    exportTitle: 'Non-Destructive Export & Smart Storage Slimmer',
+    exportSubtitle: 'Never deletes original files. Export Picks as ZIP/folder, move rejects safely with an OS script, or slim oversized JPEGs to visually-lossless WebP.',
+    safeTriageCard: 'Safe Reject-Bin Cleanup Scripts',
+    safeTriageDesc: 'Moves rejected frames into ./_culldesk_rejects/ instead of permanent deletion. Run inside your photo folder.',
+    downloadSh: 'Download move-rejects.sh (macOS/Linux)',
+    downloadBat: 'Download move-rejects.bat (Windows)',
+    exportOriginalZip: 'Export Picks (.zip)',
+    saveToFolder: 'Save Picks to Local Folder',
+    slimmerCard: 'Smart Storage Slimmer',
+    slimmerDesc: 'Re-encodes Picked frames in local browser RAM using visually-lossless WebP/JPEG and reports exact bytes saved.',
+    outputFormat: 'Format',
+    qualityLabel: 'Visual Quality',
+    maxDimension: 'Max Long Edge',
+    originalDim: 'Original',
+    runBenchmark: 'Measure Exact Local Compression',
+    benchmarkRunning: 'Re-encoding in RAM…',
+    downloadSlimZip: 'Export Slimmed Picks (.zip)',
+    exportingZip: 'Packing ZIP…',
+    origSize: 'Original Session',
+    slimSize: 'Slimmed Picks',
+    savedLabel: 'Total Saved',
+    reclaimedRejects: 'From Rejects',
+    shortcutBar: 'P Pick · X Reject · U Clear · J/K or ←/→ Step · C Sync Loupe · Space 200% Loupe · 1–5 Stars',
+    issueLabels: {
+      'motion-blur': 'Motion Blur',
+      'soft-focus': 'Soft Focus',
+      overexposed: 'Overexposed',
+      underexposed: 'Underexposed',
+      'flat-contrast': 'Flat Contrast',
+    },
+    exposureLabels: {
+      balanced: 'Balanced',
+      overexposed: 'Overexposed',
+      underexposed: 'Underexposed',
+      clipped: 'Clipped',
+    },
+    compareHint: 'Drag any frame to pan all shots synchronously · Click focus point to lock eye alignment',
+    noPhotosInFilter: 'No photos match this filter.',
+    resetFilter: 'Show All Photos',
+    demoNotice: 'Built-in 12-Shot Sample Gallery · Drop your own folder anytime',
+  },
+  zh: {
+    brandName: 'CullDesk 挑片台',
+    brandSub: '本地暗房',
+    localBadge: '100% 本地内存运算 · 零上传',
+    viewGrid: '连拍组',
+    viewCompare: '同步放大镜',
+    viewExport: '导出与瘦身',
+    filterAll: '全部',
+    filterPicks: '精选',
+    filterRejects: '淘汰',
+    filterCrowns: '最佳',
+    autoCull: '一键自动挑片',
+    openFolder: '打开本地目录',
+    loadSamples: '示例连拍',
+    stacksTitle: '连拍分组',
+    compareStack: '对比',
+    compareAll4: '200% 同步眼部放大对比',
+    framesUnit: '张',
+    similarity: '相似',
+    crownPick: '组内最佳',
+    crownWinner: '本组锐度与曝光综合第一',
+    pickAction: '保留',
+    rejectAction: '淘汰',
+    unflagAction: '取消',
+    picked: '已保留',
+    rejected: '已淘汰',
+    unflagged: '待定',
+    loupeToggle: '200% 放大镜',
+    afBoxToggle: '对焦区',
+    syncLocked: '多图同步锁定',
+    snapSubject: '一键定位眼部/主体',
+    zoomFit: '100%',
+    inspectorScore: '综合挑片评分',
+    histogram: '直方图 · 256 级亮度',
+    blownLabel: '高光溢出',
+    crushedLabel: '暗部死黑',
+    meanLuma: '均值',
+    opticalMetrics: '光学锐度遥测',
+    subjectSharpness: '主体锐度 (Laplacian)',
+    edgeCrispness: '边缘清晰度 (Tenengrad)',
+    microContrast: '微反差质感',
+    dynamicRange: '曝光与动态范围',
+    exifTitle: 'EXIF 与感知指纹',
+    camera: '机身',
+    optics: '参数',
+    resolution: '分辨率',
+    fileSize: '体积',
+    perceptualHash: '64位 dHash',
+    focalTarget: '检测焦点',
+    focalPortrait: '人像眼部区域',
+    focalSubject: '高细节主体区',
+    focalCenter: '画面中心区',
+    storageSummary: '本次挑片统计',
+    estSavings: '预计可释放',
+    dropHintTitle: '拖入本地照片文件夹或 JPEG / PNG / WebP',
+    dropHintSub: '所有分析 100% 在本地浏览器内存与 Web Worker 完成，绝不上传原图。',
+    analyzingTitle: '正在本地聚类连拍与计算光学锐度…',
+    analyzingSub: '正在计算 64 位 dHash、拉普拉斯方差、Sobel 边缘清晰度与直方图',
+    exportTitle: '无损安全导出与智能体积瘦身',
+    exportSubtitle: '绝不直接删除原图。支持打包精选 ZIP、生成系统安全移出废片脚本，或将大体积照片无损瘦身为 WebP。',
+    safeTriageCard: '安全淘汰回收脚本（不删除原图）',
+    safeTriageDesc: '将标记淘汰的照片安全移动到 ./_culldesk_rejects/ 目录，复查无误后再手动清理。',
+    downloadSh: '下载 move-rejects.sh (macOS / Linux)',
+    downloadBat: '下载 move-rejects.bat (Windows)',
+    exportOriginalZip: '打包精选原图 (.zip)',
+    saveToFolder: '直接写入本地文件夹',
+    slimmerCard: '智能无损存储瘦身',
+    slimmerDesc: '在本地浏览器内存将精选照片重编码为视觉无损 WebP/JPEG，精确计算释放的 MB 与压缩比。',
+    outputFormat: '输出格式',
+    qualityLabel: '视觉画质',
+    maxDimension: '长边限制',
+    originalDim: '保持原尺寸',
+    runBenchmark: '实测本地压缩节省体积',
+    benchmarkRunning: '正在本地重编码…',
+    downloadSlimZip: '导出瘦身精选包 (.zip)',
+    exportingZip: '正在打包 ZIP…',
+    origSize: '原始总占用',
+    slimSize: '瘦身后精选',
+    savedLabel: '总计节省',
+    reclaimedRejects: '淘汰释放',
+    shortcutBar: 'P 保留 · X 淘汰 · U 取消 · J/K 或 ←/→ 切换 · C 同步对比 · Space 放大镜 · 1–5 星级',
+    issueLabels: {
+      'motion-blur': '运动模糊',
+      'soft-focus': '跑焦发虚',
+      overexposed: '高光过曝',
+      underexposed: '严重欠曝',
+      'flat-contrast': '反差偏灰',
+    },
+    exposureLabels: {
+      balanced: '曝光均衡',
+      overexposed: '高光过曝',
+      underexposed: '暗部欠曝',
+      clipped: '局部溢出',
+    },
+    compareHint: '拖动任意画面即可 60fps 同步平移所有连拍 · 点击任意处锁定对焦点',
+    noPhotosInFilter: '当前筛选条件下暂无照片。',
+    resetFilter: '查看全部照片',
+    demoNotice: '内置 12 张多场景连拍示例 · 随时拖入你的本地文件夹',
+  },
+};

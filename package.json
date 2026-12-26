@@ -1,0 +1,87 @@
+{
+  "name": "culldesk",
+  "version": "0.1.0",
+  "description": "100% local-first offline AI burst photo culler, synchronized 1:1 eye loupe, and lossless storage slimmer — free zero-upload alternative to AfterShoot & Narrative Select.",
+  "keywords": [
+    "photo-culling",
+    "burst-photos",
+    "photography",
+    "computer-vision",
+    "sharpness-detection",
+    "laplacian",
+    "perceptual-hash",
+    "dhash",
+    "exif",
+    "local-first",
+    "offline-first",
+    "privacy",
+    "aftershoot-alternative",
+    "narrative-select-alternative",
+    "lightroom-workflow",
+    "image-compression",
+    "webp",
+    "cli",
+    "typescript"
+  ],
+  "homepage": "https://xixihhhh.github.io/culldesk/",
+  "bugs": {
+    "url": "https://github.com/xixihhhh/culldesk/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xixihhhh/culldesk.git"
+  },
+  "license": "MIT",
+  "author": "xixihhhh",
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "bin": {
+    "culldesk": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "docs",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "build:cli": "tsup",
+    "build:web": "node scripts/clean-web-app.mjs && vite build",
+    "build": "npm run build:cli && npm run build:web",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "preview": "vite preview --outDir docs"
+  },
+  "dependencies": {
+    "commander": "^13.1.0",
+    "fflate": "^0.8.2",
+    "jpeg-js": "^0.4.4",
+    "pngjs": "^7.0.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.3",
+    "@types/pngjs": "^6.0.5",
+    "@types/react": "^18.3.20",
+    "@types/react-dom": "^18.3.5",
+    "@vitejs/plugin-react": "^4.4.1",
+    "tsup": "^8.4.0",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5",
+    "vitest": "^3.1.3"
+  }
+}
