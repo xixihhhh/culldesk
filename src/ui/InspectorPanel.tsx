@@ -1,5 +1,6 @@
 import { formatBytes } from '../engine/triage';
-import type { FlagStatus, PhotoRecord } from '../engine/types';
+import { XMP_COLORS, type FlagStatus, type PhotoRecord, type XmpColor } from '../engine/types';
+import { xmpColor } from '../engine/export-formats';
 import type { Locale, Translations } from '../i18n/translations';
 import { HistogramChart } from './HistogramChart';
 import { IconCheck, IconClose, IconCrown } from './icons';
@@ -11,6 +12,7 @@ interface InspectorPanelProps {
   t: Translations;
   onSetFlag: (photoId: string, flag: FlagStatus) => void;
   onSetRating: (photoId: string, rating: number) => void;
+  onSetColor: (photoId: string, color: XmpColor | undefined) => void;
 }
 
 function barTone(value: number): 'high' | 'mid' | 'low' {
@@ -26,6 +28,7 @@ export function InspectorPanel({
   t,
   onSetFlag,
   onSetRating,
+  onSetColor,
 }: InspectorPanelProps) {
   if (!photo) {
     return <aside className="inspector-rail" aria-label="Optical Inspector" />;
@@ -157,10 +160,16 @@ export function InspectorPanel({
           )}
         </div>
         <dl className="exif-grid">
+          {photo.syncedTimeMs !== undefined && (
+            <>
+              <dt>{locale === 'zh' ? '校正时间' : 'Synced time'}</dt>
+              <dd className="mono">{new Date(photo.syncedTimeMs).toISOString().slice(11, 23)}</dd>
+            </>
+          )}
           {exif.camera && (
             <>
               <dt>{t.camera}</dt>
-              <dd>{exif.camera}</dd>
+              <dd>{exif.camera}{exif.bodySerialNumber && ' #' + exif.bodySerialNumber}</dd>
             </>
           )}
           {exif.lens && (
@@ -236,6 +245,20 @@ export function InspectorPanel({
             </button>
           ))}
         </div>
+        <label className="color-select">
+          <span>{locale === 'zh' ? 'XMP 色标' : 'XMP color'}</span>
+          <span className="color-swatch" data-color={xmpColor(photo)} />
+          <select value={photo.colorLabel ?? 'auto'} onChange={event => {
+            const color = event.currentTarget.value;
+            onSetColor(photo.id, color === 'auto' ? undefined : color as XmpColor);
+          }}>
+            <option value="auto">{locale === 'zh' ? '跟随标记' : 'Follow flag'}</option>
+            <option value="">{locale === 'zh' ? '无色标' : 'None'}</option>
+            {XMP_COLORS.map((color, index) => (
+              <option key={color} value={color}>{locale === 'zh' ? ['红', '黄', '绿', '蓝', '紫'][index] : color}</option>
+            ))}
+          </select>
+        </label>
       </div>
     </aside>
   );

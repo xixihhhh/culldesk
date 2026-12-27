@@ -1,4 +1,4 @@
-import type { BurstStack, PhotoRecord } from './types';
+import { XMP_COLORS, type BurstStack, type PhotoRecord, type XmpColor } from './types';
 
 export interface EngineTuningConfig {
   preset: 'portrait' | 'street' | 'landscape' | 'custom';
@@ -30,6 +30,7 @@ export const ENGINE_PRESETS: Record<
 
 function escapeXml(value: string): string {
   return value
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
@@ -37,33 +38,38 @@ function escapeXml(value: string): string {
     .replace(/'/g, '&apos;');
 }
 
+export function xmpColor(photo: PhotoRecord): XmpColor {
+  if (photo.colorLabel === '' || (photo.colorLabel && XMP_COLORS.includes(photo.colorLabel))) return photo.colorLabel;
+  if (photo.flag === 'pick') return 'Green';
+  if (photo.flag === 'reject') return 'Red';
+  return photo.isCrownPick ? 'Yellow' : '';
+}
+
+export function xmpRating(photo: PhotoRecord): number {
+  if (photo.flag === 'reject') return -1;
+  return Number.isFinite(photo.rating) ? Math.max(0, Math.min(5, Math.round(photo.rating))) : 0;
+}
+
 /**
  * Generates an Adobe Lightroom / Bridge / Darktable compatible XMP sidecar XML file
  * encoding Pick/Reject status, Star Rating (0-5), and CullDesk optical telemetry.
  */
 export function generateLightroomXmp(photo: PhotoRecord): string {
-  const rating = photo.flag === 'reject' ? -1 : Math.max(0, Math.min(5, photo.rating));
-  const label =
-    photo.flag === 'pick'
-      ? 'Green'
-      : photo.flag === 'reject'
-        ? 'Red'
-        : photo.isCrownPick
-          ? 'Yellow'
-          : '';
+  const rating = xmpRating(photo);
+  const label = xmpColor(photo);
   const summary = `CullDesk score=${photo.metrics.compositeScore} sharp=${photo.metrics.sharpnessScore} lap=${photo.metrics.subjectLaplacian} blown=${photo.metrics.exposure.blownHighlightsPct}% stack=${photo.stackId}${photo.isCrownPick ? ' crown=true' : ''}`;
 
   return [
     '<?xpacket begin="\uFEFF" id="W5M0MpCehiHzreSzNTczkc9d"?>',
-    '<x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="CullDesk 0.4.0">',
+    '<x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="CullDesk 0.5.0">',
     '  <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">',
     '    <rdf:Description rdf:about=""',
     '      xmlns:xmp="http://ns.adobe.com/xap/1.0/"',
     '      xmlns:photoshop="http://ns.adobe.com/photoshop/1.0/"',
     '      xmlns:dc="http://purl.org/dc/elements/1.1/"',
-    `      xmp:CreatorTool="CullDesk Local Darkroom 0.4.0"`,
+    `      xmp:CreatorTool="CullDesk Local Darkroom 0.5.0"`,
     `      xmp:Rating="${rating}"`,
-    label ? `      xmp:Label="${label}"` : '',
+    `      xmp:Label="${label}"`,
     `      photoshop:Instructions="${escapeXml(summary)}">`,
     '      <dc:subject>',
     '        <rdf:Bag>',
@@ -88,6 +94,21 @@ export function generateLightroomXmp(photo: PhotoRecord): string {
 export function getXmpSidecarName(photoName: string): string {
   const stem = photoName.replace(/\.[^.]+$/, '');
   return `${stem}.xmp`;
+}
+
+/** Keep matching stems even if multiple camera cards reuse the same frame number. */
+export function buildXmpSidecars(photos: PhotoRecord[]) {
+  const seen = new Map<string, number>();
+  const encoder = new TextEncoder();
+  return photos.map(photo => {
+    const leaf = photo.name.split(/[\\/]/).pop() || photo.id;
+    const sidecar = getXmpSidecarName(leaf).replace(/[\x00-\x1f:*?"<>|]/g, '_');
+    const key = sidecar.normalize('NFC').toLowerCase();
+    const index = (seen.get(key) ?? 0) + 1;
+    seen.set(key, index);
+    const name = index === 1 ? sidecar : `duplicate-${index}/${sidecar}`;
+    return { name, photoId: photo.id, bytes: encoder.encode(generateLightroomXmp(photo)) };
+  });
 }
 
 function escapeCsvCell(value: string | number | boolean): string {
@@ -123,6 +144,10 @@ export function generateAuditCsv(photos: PhotoRecord[], stacks: BurstStack[]): s
     'Dimensions',
     'SizeBytes',
     'dHash64',
+    'XmpRating',
+    'XmpLabel',
+    'CameraOffsetSec',
+    'SyncedTimeMs',
   ];
 
   const rows = photos.map((p) => {
@@ -147,6 +172,10 @@ export function generateAuditCsv(photos: PhotoRecord[], stacks: BurstStack[]): s
       `${p.exif.width}x${p.exif.height}`,
       p.sizeBytes,
       p.dHashHex,
+      xmpRating(p),
+      xmpColor(p),
+      p.cameraOffsetSec ?? 0,
+      p.syncedTimeMs ?? '',
     ]
       .map(escapeCsvCell)
       .join(',');
@@ -167,7 +196,7 @@ export function generateAuditJson(photos: PhotoRecord[], stacks: BurstStack[]): 
   return `${JSON.stringify(
     {
       tool: 'CullDesk',
-      version: '0.4.0',
+      version: '0.5.0',
       generatedAt: new Date().toISOString(),
       summary: {
         totalPhotos: photos.length,
@@ -185,6 +214,10 @@ export function generateAuditJson(photos: PhotoRecord[], stacks: BurstStack[]): 
         isCrownPick: p.isCrownPick,
         flag: p.flag,
         rating: p.rating,
+        xmpRating: xmpRating(p),
+        colorLabel: xmpColor(p),
+        cameraOffsetSec: p.cameraOffsetSec ?? 0,
+        syncedTimeMs: p.syncedTimeMs,
         sizeBytes: p.sizeBytes,
         dHashHex: p.dHashHex,
         exif: p.exif,

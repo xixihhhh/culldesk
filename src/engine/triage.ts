@@ -28,6 +28,7 @@ export type TriageAction =
   | { type: 'TOGGLE_STACK_COLLAPSE'; stackId: string }
   | { type: 'SET_FLAG'; photoId: string; flag: FlagStatus }
   | { type: 'SET_RATING'; photoId: string; rating: number }
+  | { type: 'SET_COLOR'; photoId: string; color: PhotoRecord['colorLabel'] }
   | { type: 'STEP_PHOTO'; delta: 1 | -1 }
   | { type: 'SET_VIEW'; viewMode: ViewMode }
   | { type: 'TOGGLE_COMPARE' }
@@ -134,6 +135,12 @@ export function triageReducer(state: TriageState, action: TriageAction): TriageS
         photos: state.photos.map((p) =>
           p.id === action.photoId ? { ...p, flag: action.flag } : p,
         ),
+      };
+
+    case 'SET_COLOR':
+      return {
+        ...state,
+        photos: state.photos.map(p => p.id === action.photoId ? { ...p, colorLabel: action.color } : p),
       };
 
     case 'SET_RATING': {
@@ -301,7 +308,7 @@ export function triageReducer(state: TriageState, action: TriageAction): TriageS
     case 'RESET_FLAGS':
       return {
         ...state,
-        photos: state.photos.map((p) => ({ ...p, flag: 'unflagged', rating: 0 })),
+        photos: state.photos.map((p) => ({ ...p, flag: 'unflagged', rating: 0, colorLabel: undefined })),
       };
 
     default:

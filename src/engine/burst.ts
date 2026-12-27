@@ -128,8 +128,27 @@ export function extractBurstFeatures(image: RawImageData): BurstFeatures {
   };
 }
 
+export function cameraKey(exif: PhotoRecord['exif']): string {
+  const model = exif.camera?.trim() ?? '';
+  const serial = exif.bodySerialNumber?.trim();
+  return serial ? `${model}#${serial}` : model;
+}
+
+function applyClock(photo: PhotoRecord, offsets: Readonly<Record<string, number>>): PhotoRecord {
+  const key = cameraKey(photo.exif);
+  const configured = key && Object.hasOwn(offsets, key) ? offsets[key] : 0;
+  if (!Number.isFinite(configured) || Math.abs(configured) > 86400) throw new RangeError('Camera offset must be within ±86400 seconds.');
+  // Always start with the original EXIF time, even on repeated live reclustering.
+  const offset = photo.exif.takenAt == null ? 0 : Math.round(configured * 1000) / 1000;
+  return {
+    ...photo,
+    cameraOffsetSec: offset,
+    syncedTimeMs: photo.exif.takenAt == null ? undefined : photo.exif.takenAt + Math.round(offset * 1000),
+  };
+}
+
 function getPhotoTimestamp(photo: PhotoRecord): number {
-  return photo.exif.takenAt ?? photo.lastModified;
+  return photo.syncedTimeMs ?? photo.exif.takenAt ?? photo.lastModified;
 }
 
 function pairVisualSimilarity(a: PhotoRecord, b: PhotoRecord): {
@@ -159,6 +178,15 @@ function isSameBurst(
   const bestHamming = Math.min(vsPrev.hamming, vsAnchor.hamming);
   const bestColorSim = Math.max(vsPrev.colorSim, vsAnchor.colorSim);
   const bestPct = Math.max(vsPrev.combinedPct, vsAnchor.combinedPct);
+
+  const camera = cameraKey(candidate.exif);
+  const other = cameraKey(prev.exif);
+  if (camera && other && camera !== other && candidate.syncedTimeMs !== undefined &&
+      prev.syncedTimeMs !== undefined && options.syncWindowMs >= 0) {
+    // Two cameras may see entirely different perspectives of the same instant.
+    if (timeDelta <= options.syncWindowMs) return { matched: true, similarityPct: bestPct };
+    if (timeDelta > options.timeWindowMs) return { matched: false, similarityPct: bestPct };
+  }
 
   // If timestamps are far apart, only merge if images are virtually identical duplicates
   if (timeDelta > options.timeWindowMs) {
@@ -227,13 +255,15 @@ export function clusterIntoBursts(
     maxHamming: opts.maxHamming ?? 12,
     timeWindowMs: opts.timeWindowMs ?? 15000,
     minColorSimilarity: opts.minColorSimilarity ?? 0.78,
+    cameraOffsetsSec: opts.cameraOffsetsSec ?? {},
+    syncWindowMs: opts.syncWindowMs ?? (opts.cameraOffsetsSec ? 1000 : -1),
   };
 
   if (inputPhotos.length === 0) {
     return { photos: [], stacks: [] };
   }
 
-  const sorted = [...inputPhotos].sort((a, b) => {
+  const sorted = inputPhotos.map(photo => applyClock(photo, options.cameraOffsetsSec)).sort((a, b) => {
     const dt = getPhotoTimestamp(a) - getPhotoTimestamp(b);
     if (dt !== 0) return dt;
     return a.name.localeCompare(b.name);

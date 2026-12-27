@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { clusterIntoBursts } from './engine/burst';
+import { cameraKey, clusterIntoBursts } from './engine/burst';
 import { ENGINE_PRESETS, type EngineTuningConfig } from './engine/export-formats';
 import {
   createDefaultFilterCriteria,
@@ -112,6 +112,10 @@ export function App() {
   const pwa = usePwaInstall();
 
   const [state, dispatch] = useReducer(triageReducer, undefined, () => createInitialTriageState());
+  const [cameraOffsets, setCameraOffsets] = useState<Record<string, number> | undefined>();
+  const cameras = useMemo(() => [...new Set(state.photos
+    .filter(p => p.exif.takenAt !== undefined)
+    .map(p => cameraKey(p.exif)).filter(Boolean))].sort(), [state.photos]);
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
   const [progress, setProgress] = useState<{ active: boolean; done: number; total: number; name: string }>({
     active: false,
@@ -143,17 +147,18 @@ export function App() {
   }, [locale, theme, tuning]);
 
   const applyTuningChange = useCallback(
-    (next: EngineTuningConfig) => {
+    (next: EngineTuningConfig, offsets: Record<string, number> | undefined = cameraOffsets) => {
       setTuning(next);
       if (state.photos.length > 0) {
         const { photos, stacks } = clusterIntoBursts(state.photos, {
           maxHamming: next.maxHamming,
           timeWindowMs: next.timeWindowSec * 1000,
+          cameraOffsetsSec: offsets,
         });
         dispatch({ type: 'RECLUSTER', photos, stacks });
       }
     },
-    [state.photos],
+    [state.photos, cameraOffsets],
   );
 
   // Load built-in 12-photo / 3-burst-stack realistic sample gallery on first mount
@@ -253,7 +258,11 @@ export function App() {
         }
       }
       if (result.photos.length > 0) {
-        dispatch({ type: 'LOAD_SESSION', photos: result.photos, stacks: result.stacks });
+        setCameraOffsets(undefined);
+        dispatch({ type: 'LOAD_SESSION', ...clusterIntoBursts(result.photos, {
+          timeWindowMs: tuning.timeWindowSec * 1000,
+          maxHamming: tuning.maxHamming,
+        }) });
         setIsDemoMode(false);
         setMobilePane('stage');
         if (successToast) {
@@ -263,7 +272,7 @@ export function App() {
     } finally {
       setProgress({ active: false, done: 0, total: 0, name: '' });
     }
-  }, [locale, showToast]);
+  }, [locale, showToast, tuning]);
 
   // PWA File Handling API (`window.launchQueue`) consumer for image/*, .heic, .heif
   const launchLoadRef = useRef(handleLoadFiles);
@@ -307,6 +316,7 @@ export function App() {
   };
 
   const handleReloadDemo = () => {
+    setCameraOffsets(undefined);
     const { photos, stacks } = loadDemoSessionForBrowser(mediaStoreRef.current);
     dispatch({ type: 'LOAD_SESSION', photos, stacks });
     setIsDemoMode(true);
@@ -751,6 +761,35 @@ export function App() {
                   }
                 />
               </label>
+              {cameras.length > 0 && (
+                <form className="sync-clocks" key={JSON.stringify([cameras, cameraOffsets])} onSubmit={event => {
+                  event.preventDefault();
+                  const form = new FormData(event.currentTarget);
+                  const offsets = Object.fromEntries(cameras.map((camera, i) => [camera, Number(form.get('camera-' + i))]));
+                  setCameraOffsets(offsets);
+                  applyTuningChange(tuning, offsets);
+                }}>
+                  <strong>{locale === 'zh' ? '机位校时 · 秒' : 'Camera clocks · seconds'}</strong>
+                  {cameras.map((camera, i) => (
+                    <label key={camera}>
+                      <span>{camera}</span>
+                      <input name={'camera-' + i} aria-label={camera} type="number" required
+                        min="-86400" max="86400" step="0.001" defaultValue={cameraOffsets?.[camera] ?? 0} />
+                    </label>
+                  ))}
+                  <span>{locale === 'zh' ? '相机快 3 秒就填 −3。不同机位相差 1 秒内合并。' : 'Fast by 3 s? Use −3. Angles within 1 s group together.'}</span>
+                  <div>
+                    <button type="submit" className="tuning-preset-btn is-active">{locale === 'zh' ? '校时分组' : 'Sync bursts'}</button>
+                    <button type="button" className="tuning-preset-btn" onClick={event => {
+                      event.currentTarget.form?.reset();
+                      setCameraOffsets(undefined);
+                      dispatch({ type: 'RECLUSTER', ...clusterIntoBursts(state.photos, {
+                        maxHamming: tuning.maxHamming, timeWindowMs: tuning.timeWindowSec * 1000,
+                      }) });
+                    }}>{locale === 'zh' ? '重置' : 'Reset'}</button>
+                  </div>
+                </form>
+              )}
             </div>
           )}
 
@@ -946,6 +985,7 @@ export function App() {
             t={t}
             onSetFlag={(photoId, flag) => dispatch({ type: 'SET_FLAG', photoId, flag })}
             onSetRating={(photoId, rating) => dispatch({ type: 'SET_RATING', photoId, rating })}
+            onSetColor={(photoId, color) => dispatch({ type: 'SET_COLOR', photoId, color })}
           />
         )}
       </div>

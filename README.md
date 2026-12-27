@@ -21,7 +21,20 @@
 
 ---
 
-**CullDesk** is a free, open-source, **installable offline PWA** and zero-upload alternative to **AfterShoot ($120/yr)** and **Narrative Select ($180/yr)**. Drop a local trip or portrait folder (**Camera RAW `.ARW`/`.CR2`/`.NEF`/`.RAF`/`.DNG`** parsed locally with zero WASM, **iPhone `.HEIC`/`.HEIF`** decoded via local bundled WASM, plus JPEG, PNG, WebP, AVIF) into the browser — or run `npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.4.0/culldesk-0.4.0.tgz culldesk scan ./trip-photos/` from your terminal — to automatically fold continuous burst shots into stacks, mathematically crown the razor-sharp winner in every burst, inspect eyes side-by-side at **200% / 400% synchronized zoom** with **real-time exposure clipping blinkies (`H`)**, filter by **EXIF camera/lens/aperture/sharpness**, view cross-origin resource requests in the **Browser network activity** panel, and export all Picked photos (Original/RAW or Slimmed WebP/JPEG) + Lightroom `.xmp` sidecars + `cull-manifest.json` in a **1-click Picked Batch ZIP** locally without ever uploading private photos to the cloud.
+**CullDesk** is a free, open-source, **installable offline PWA** and zero-upload alternative to **AfterShoot ($120/yr)** and **Narrative Select ($180/yr)**. Drop a local trip or portrait folder (**Camera RAW `.ARW`/`.CR2`/`.NEF`/`.RAF`/`.DNG`** parsed locally with zero WASM, **iPhone `.HEIC`/`.HEIF`** decoded via local bundled WASM, plus JPEG, PNG, WebP, AVIF) into the browser — or run `npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.5.0/culldesk-0.5.0.tgz culldesk scan ./trip-photos/` from your terminal — to automatically fold continuous burst shots into stacks, mathematically crown the razor-sharp winner in every burst, inspect eyes side-by-side at **200% / 400% synchronized zoom** with **real-time exposure clipping blinkies (`H`)**, filter by **EXIF camera/lens/aperture/sharpness**, view cross-origin resource requests in the **Browser network activity** panel, and export all Picked photos (Original/RAW or Slimmed WebP/JPEG) + Lightroom `.xmp` sidecars + `cull-manifest.json` in a **1-click Picked Batch ZIP** locally without ever uploading private photos to the cloud.
+
+## What's new in v0.5.0
+
+Open **Stacks → Tune**. Enter a signed correction in seconds for each EXIF camera and choose **Sync bursts**. A clock running 30 seconds fast needs `-30`. CullDesk distinguishes camera bodies by model and serial number when present. It accounts for subsecond capture times and EXIF timezone offsets. Other angles within one second can join the same burst even when the images differ. A reset restores the original grouping. Files without an EXIF date keep their file time.
+
+Set 0–5 stars and a color in the inspector. The **Export** tab can download sidecars for every frame, including rejects. A manual label overrides automatic pick colors. Rejected photos use the [Adobe XMP rating](https://developer.adobe.com/xmp/docs/xmp-namespaces/xmp/) of `-1`. Match each XMP stem to its original before loading metadata. Repeated stems are separated into duplicate folders. Back up existing edits first. [Capture One metadata settings](https://support.captureone.com/hc/en-us/articles/360002544898-Metadata-in-XMP-sidecar-files) and the catalog's color label set affect how sidecars are interpreted.
+
+```sh
+# Use the camera strings in the first report. Sidecars never overwrite existing files.
+culldesk scan ./photos --format json
+culldesk scan ./photos --camera-offset "Demo Lab#CAM1=0" --camera-offset "Demo Lab#CAM2=-30" \
+  --sync-window 1 --pick-rating 4 --pick-color Blue --xmp-dir ./sidecars
+```
 
 ## What's New in v0.4.0
 
@@ -60,7 +73,7 @@
 | **EXIF Search & Sharpness Filter Bar** | **Camera / Lens / f-stop / Flag / ★ / Sharpness** | Limited | Limited |
 | **Smart Storage Slimmer + 200% Split Preview** | **Live RAM WebP/JPEG split + PSNR (dB)** | No | No |
 | **Safe Non-Destructive Cleanup Scripts** | **`.sh` / `.bat` + `_culldesk_rejects/`** | Catalog flags | Catalog flags |
-| **Cross-Platform Batch CLI** | **`npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.4.0/culldesk-0.4.0.tgz culldesk scan ./photos/`** | No | No |
+| **Cross-Platform Batch CLI** | **`npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.5.0/culldesk-0.5.0.tgz culldesk scan ./photos/`** | No | No |
 | **Zero-WASM Camera RAW Previews** | **`.ARW` / `.CR2` / `.NEF` / `.RAF` / `.DNG` (`<10ms`)** | Desktop only | Desktop only |
 | **1-Click Picked Batch ZIP Export** | **Zero-dep ZIP (Originals/Slimmed + `.xmp` + manifest)** | Catalog only | Catalog only |
 | **iPhone `.HEIC` / `.HEIF` Client Decoding** | **Pure-local lazy-loaded WASM + EXIF preserved** | Desktop only | Desktop only |
@@ -117,23 +130,23 @@ Run locally on any folder of JPEG/PNG/Camera RAW (`.ARW`/`.CR2`/`.NEF`/`.RAF`/`.
 
 ```bash
 # Scan a trip folder, cluster bursts, score sharpness & exposure, print summary table
-npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.4.0/culldesk-0.4.0.tgz culldesk scan ./trip-photos/
+npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.5.0/culldesk-0.5.0.tgz culldesk scan ./trip-photos/
 
 # Generate a realistic 12-photo / 3-burst sample folder and scan it immediately
-npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.4.0/culldesk-0.4.0.tgz culldesk demo ./sample-trip
-npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.4.0/culldesk-0.4.0.tgz culldesk scan ./sample-trip
+npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.5.0/culldesk-0.5.0.tgz culldesk demo ./sample-trip
+npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.5.0/culldesk-0.5.0.tgz culldesk scan ./sample-trip
 
 # Output structured JSON report + safe non-destructive cleanup script
-npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.4.0/culldesk-0.4.0.tgz culldesk scan ./trip-photos/ --json ./audit.json --generate-script ./move-rejects.sh
+npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.5.0/culldesk-0.5.0.tgz culldesk scan ./trip-photos/ --json ./audit.json --generate-script ./move-rejects.sh
 
 # Preview safe reject triage without modifying files
-npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.4.0/culldesk-0.4.0.tgz culldesk scan ./trip-photos/ --move-rejects ./trip-photos/_culldesk_rejects --dry-run
+npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.5.0/culldesk-0.5.0.tgz culldesk scan ./trip-photos/ --move-rejects ./trip-photos/_culldesk_rejects --dry-run
 
 # Move rejected frames safely into _culldesk_rejects/ (Crown Picks remain untouched)
-npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.4.0/culldesk-0.4.0.tgz culldesk scan ./trip-photos/ --move-rejects ./trip-photos/_culldesk_rejects
+npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.5.0/culldesk-0.5.0.tgz culldesk scan ./trip-photos/ --move-rejects ./trip-photos/_culldesk_rejects
 
 # Chinese terminal output
-npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.4.0/culldesk-0.4.0.tgz culldesk scan ./trip-photos/ --lang zh
+npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.5.0/culldesk-0.5.0.tgz culldesk scan ./trip-photos/ --lang zh
 ```
 
 ---

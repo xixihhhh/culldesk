@@ -693,7 +693,7 @@ describe('Zero-Dependency Picked Batch ZIP Export (src/engine/zip-export.ts)', (
 
     expect(origBatch.fileName).toBe('culldesk-picked-originals-batch.zip');
     expect(origBatch.entryCount).toBe(5); // 2 photos + 2 .xmp + 1 cull-manifest.json
-    expect(origBatch.manifest.version).toBe('0.4.0');
+    expect(origBatch.manifest.version).toBe('0.5.0');
     expect(origBatch.manifest.summary.pickedCount).toBe(2);
     expect(origBatch.manifest.summary.rawCount).toBe(1);
     expect(origBatch.manifest.summary.xmpCount).toBe(2);
@@ -715,7 +715,7 @@ describe('Zero-Dependency Picked Batch ZIP Export (src/engine/zip-export.ts)', (
 
     const xmpContent = new TextDecoder().decode(unpackedOrig['SONY_001.xmp']);
     expect(xmpContent).toContain('xmp:Label="Green"');
-    expect(xmpContent).toContain('CullDesk 0.4.0');
+    expect(xmpContent).toContain('CullDesk 0.5.0');
 
     // Slimmed WebP mode
     const slimBatch = buildPickedBatchZip({

@@ -8,10 +8,12 @@ import {
   utimesSync,
   writeFileSync,
 } from 'node:fs';
-import { basename, extname, join, resolve } from 'node:path';
+import { basename, dirname, extname, join, resolve } from 'node:path';
 import jpeg from 'jpeg-js';
 import { PNG } from 'pngjs';
-import { clusterIntoBursts, extractBurstFeatures } from '../engine/burst';
+import { buildXmpSidecars, xmpColor, xmpRating } from '../engine/export-formats';
+import { XMP_COLORS, type XmpColor } from '../engine/types';
+import { cameraKey, clusterIntoBursts, extractBurstFeatures } from '../engine/burst';
 import { parseImageExif } from '../engine/exif';
 import { analyzePhotoQuality } from '../engine/quality';
 import { extractRawPreview, isRawFileName } from '../engine/raw-preview';
@@ -25,6 +27,11 @@ export interface ScanOptions {
   recursive?: boolean;
   maxHamming?: number;
   timeWindowSec?: number;
+  cameraOffsetsSec?: Record<string, number>;
+  syncWindowSec?: number;
+  xmpDir?: string;
+  pickRating?: number;
+  pickColor?: XmpColor;
   blurThreshold?: number;
   moveRejectsDir?: string;
   dryRun?: boolean;
@@ -35,6 +42,13 @@ export interface ScanReportPhoto {
   id: string;
   name: string;
   filePath: string;
+  camera: string;
+  takenAt?: number;
+  syncedTimeMs?: number;
+  cameraOffsetSec: number;
+  rating: number;
+  colorLabel: XmpColor;
+  xmpSidecar?: string;
   sizeBytes: number;
   stackId: string;
   isCrownPick: boolean;
@@ -183,6 +197,15 @@ export function scanPhotoDirectory(dirPath: string, options: ScanOptions = {}): 
     throw new Error(`Directory not found: ${resolvedDir}`);
   }
 
+  if (options.pickRating !== undefined && (!Number.isInteger(options.pickRating) || options.pickRating < 0 || options.pickRating > 5)) {
+    throw new Error('Pick rating must be an integer from 0 to 5.');
+  }
+  if (options.pickColor && !XMP_COLORS.includes(options.pickColor)) {
+    throw new Error('Pick color must be Red, Yellow, Green, Blue or Purple.');
+  }
+  if (options.syncWindowSec !== undefined && !(options.syncWindowSec >= 0 && options.syncWindowSec <= 60)) {
+    throw new Error('Sync window must be between 0 and 60 seconds.');
+  }
   const files = collectImageFiles(resolvedDir, Boolean(options.recursive));
   const rawRecords: PhotoRecord[] = [];
 
@@ -213,7 +236,13 @@ export function scanPhotoDirectory(dirPath: string, options: ScanOptions = {}): 
     });
   });
 
+  const cameras = new Set(rawRecords.filter(p => p.exif.takenAt !== undefined).map(p => cameraKey(p.exif)));
+  for (const key of Object.keys(options.cameraOffsetsSec ?? {})) {
+    if (!cameras.has(key)) throw new Error(`No EXIF capture times found for ${key}. Available cameras: ${[...cameras].filter(Boolean).join(', ')}`);
+  }
   const { photos: clustered, stacks } = clusterIntoBursts(rawRecords, {
+    cameraOffsetsSec: options.cameraOffsetsSec,
+    syncWindowMs: options.syncWindowSec === undefined ? undefined : options.syncWindowSec * 1000,
     maxHamming: options.maxHamming ?? 12,
     timeWindowMs: (options.timeWindowSec ?? 15) * 1000,
   });
@@ -221,13 +250,30 @@ export function scanPhotoDirectory(dirPath: string, options: ScanOptions = {}): 
   const blurThreshold = options.blurThreshold ?? 52;
   const triaged: PhotoRecord[] = clustered.map((p) => {
     if (p.isCrownPick) {
-      return { ...p, flag: 'pick' };
+      return { ...p, flag: 'pick', rating: options.pickRating ?? 5, colorLabel: options.pickColor };
     }
     if (p.metrics.compositeScore < blurThreshold || p.metrics.issues.length > 0) {
       return { ...p, flag: 'reject' };
     }
     return { ...p, flag: 'unflagged' };
   });
+
+  const xmpPaths = new Map<string, string>();
+  if (options.xmpDir) {
+    const sidecars = buildXmpSidecars(triaged);
+    for (const entry of sidecars) {
+      const destination = resolve(options.xmpDir, entry.name);
+      if (existsSync(destination)) throw new Error(`Sidecar already exists: ${destination}`);
+      xmpPaths.set(entry.photoId, destination);
+    }
+    if (!options.dryRun) {
+      for (const entry of sidecars) {
+        const destination = xmpPaths.get(entry.photoId)!;
+        mkdirSync(dirname(destination), { recursive: true });
+        writeFileSync(destination, entry.bytes, { flag: 'wx' });
+      }
+    }
+  }
 
   const movedRejects: Array<{ from: string; to: string; dryRun: boolean }> = [];
   if (options.moveRejectsDir) {
@@ -286,6 +332,13 @@ export function scanPhotoDirectory(dirPath: string, options: ScanOptions = {}): 
       id: p.id,
       name: p.name,
       filePath: p.filePath ?? p.name,
+      camera: cameraKey(p.exif),
+      takenAt: p.exif.takenAt,
+      syncedTimeMs: p.syncedTimeMs,
+      cameraOffsetSec: p.cameraOffsetSec ?? 0,
+      rating: xmpRating(p),
+      colorLabel: xmpColor(p),
+      xmpSidecar: xmpPaths.get(p.id),
       sizeBytes: p.sizeBytes,
       stackId: p.stackId,
       isCrownPick: p.isCrownPick,
@@ -314,7 +367,7 @@ export function scanPhotoDirectory(dirPath: string, options: ScanOptions = {}): 
 
 /**
  * Writes the realistic 12-photo / 3-burst-stack demo dataset as real JPEG files with
- * authentic burst timestamps so users can test `npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.4.0/culldesk-0.4.0.tgz culldesk scan <dir>` immediately.
+ * authentic burst timestamps so users can test `npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.5.0/culldesk-0.5.0.tgz culldesk scan <dir>` immediately.
  */
 export function writeDemoBurstDirectory(outDir: string, width = 480, height = 320): string[] {
   const resolved = resolve(outDir);

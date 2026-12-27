@@ -2,8 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   generateAuditCsv,
   generateAuditJson,
-  generateLightroomXmp,
-  getXmpSidecarName,
+  buildXmpSidecars,
 } from '../engine/export-formats';
 import { clampSplitPosition } from '../engine/slimmer-preview';
 import {
@@ -166,11 +165,7 @@ export function ExportSlimmerPanel({ photos, stacks, mediaStore, locale, t }: Ex
   };
 
   const handleDownloadXmpZip = () => {
-    const encoder = new TextEncoder();
-    const entries = photos.map((p) => ({
-      name: getXmpSidecarName(p.name),
-      bytes: encoder.encode(generateLightroomXmp(p)),
-    }));
+    const entries = buildXmpSidecars(photos);
     if (entries.length > 0) {
       downloadFilesAsZip(entries, 'culldesk-lightroom-xmp.zip');
       setStatusMessage(
@@ -551,9 +546,9 @@ export function ExportSlimmerPanel({ photos, stacks, mediaStore, locale, t }: Ex
           <div className="card-divider" />
 
           <div className="card-actions">
-            <button type="button" className="btn-ghost" onClick={handleDownloadXmpZip}>
+            <button type="button" className="btn-ghost" data-testid="export-all-xmp" onClick={handleDownloadXmpZip}>
               <IconDownload className="icon-14" />
-              <span>{locale === 'zh' ? '导出 Lightroom .xmp 附属包' : 'Lightroom .xmp Sidecars (.zip)'}</span>
+              <span>{locale === 'zh' ? `导出全部 ${photos.length} 份星级与色标 .xmp` : `Lightroom .xmp · All ${photos.length} photos`}</span>
             </button>
             <button type="button" className="btn-ghost" onClick={handleDownloadCsv}>
               <IconDownload className="icon-14" />

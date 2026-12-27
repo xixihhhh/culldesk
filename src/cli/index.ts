@@ -1,6 +1,6 @@
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { Command } from 'commander';
+import { Command, InvalidArgumentError } from 'commander';
 import {
   formatScanReportText,
   scanPhotoDirectory,
@@ -14,7 +14,7 @@ program
   .description(
     '100% local-first offline AI burst photo culler, Zero-WASM Camera RAW previewer (.ARW/.CR2/.NEF/.RAF/.DNG), sharpness analyzer, and safe reject-bin triage CLI.',
   )
-  .version('0.4.0');
+  .version('0.5.0');
 
 program
   .command('scan <dir>')
@@ -23,16 +23,35 @@ program
   .option('--burst-threshold <hamming>', 'Max 64-bit dHash Hamming distance within a burst (default: 12)', '12')
   .option('--time-window <seconds>', 'Max seconds between consecutive burst shots (default: 15)', '15')
   .option('--blur-threshold <score>', 'Composite score threshold below which non-crown frames are flagged reject (default: 52)', '52')
+  .option('--camera-offset <camera=seconds>', 'Adjust one EXIF camera clock, repeat for other bodies', (value: string, prior: Record<string, number> | undefined) => {
+    const i = value.lastIndexOf('=');
+    const name = value.slice(0, i).trim();
+    const raw = value.slice(i + 1).trim();
+    const seconds = Number(raw);
+    if (i < 1 || !name || !raw || !Number.isFinite(seconds) || Math.abs(seconds) > 86400) {
+      throw new InvalidArgumentError('Expected --camera-offset "Camera#serial=-2.5" within ±86400 seconds');
+    }
+    return { ...prior, [name]: seconds };
+  })
+  .option('--sync-window <seconds>', 'Group different camera angles by time alone (default 1 with offsets)', Number)
+  .option('--xmp-dir <dir>', 'Write Lightroom XMP sidecars for all photos into a separate directory')
+  .option('--pick-rating <stars>', 'Star rating for crown picks (0 to 5, default 5)', Number)
+  .option('--pick-color <name>', 'XMP color for crown picks (Red, Yellow, Green, Blue or Purple)')
   .option('--format <type>', 'Output format: table or json', 'table')
   .option('--json <file>', 'Write structured JSON audit report to a file')
   .option('--move-rejects <dir>', 'Non-destructively move rejected photos into a safe reject directory')
-  .option('--dry-run', 'Preview --move-rejects actions without moving files', false)
+  .option('--dry-run', 'Preview --move-rejects and --xmp-dir without moving files or writing sidecars', false)
   .option('--generate-script <file>', 'Write OS-native safe cleanup script (.sh or .bat)')
   .option('--lang <locale>', 'Output language: en or zh', 'en')
   .action((dir: string, opts) => {
     try {
       const report = scanPhotoDirectory(dir, {
         recursive: Boolean(opts.recursive),
+        cameraOffsetsSec: opts.cameraOffset,
+        syncWindowSec: opts.syncWindow,
+        xmpDir: opts.xmpDir,
+        pickRating: opts.pickRating,
+        pickColor: opts.pickColor,
         maxHamming: Number(opts.burstThreshold) || 12,
         timeWindowSec: Number(opts.timeWindow) || 15,
         blurThreshold: Number(opts.blurThreshold) || 52,
@@ -66,7 +85,7 @@ program
     try {
       const files = writeDemoBurstDirectory(outDir);
       process.stdout.write(
-        `Generated ${files.length} realistic multi-burst JPEG samples in ${resolve(outDir)}\nRun: npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.4.0/culldesk-0.4.0.tgz culldesk scan ${outDir}\n`,
+        `Generated ${files.length} realistic multi-burst JPEG samples in ${resolve(outDir)}\nRun: npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.5.0/culldesk-0.5.0.tgz culldesk scan ${outDir}\n`,
       );
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);

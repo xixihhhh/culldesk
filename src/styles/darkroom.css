@@ -508,6 +508,8 @@ kbd,
 }
 
 .tuning-drawer {
+  max-height: 55vh;
+  overflow-y: auto;
   padding: 9px 10px;
   border-bottom: 1px solid var(--border);
   background: var(--bg-app);
@@ -515,6 +517,39 @@ kbd,
   flex-direction: column;
   gap: 8px;
 }
+
+.sync-clocks {
+  display: grid;
+  gap: 7px;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+.sync-clocks label, .sync-clocks > div, .color-select {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+.sync-clocks button { flex: 1; }
+.sync-clocks input, .color-select select {
+  width: 90px;
+  min-height: 28px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font: inherit;
+  color: inherit;
+  padding-inline: 5px;
+}
+.color-select { font-size: 12px; margin-top: 8px; }
+.color-select select { width: 120px; }
+.color-swatch { margin-left: auto; width: 10px; height: 10px; border-radius: 50%; }
+.color-swatch[data-color='Red'] { background: #e35253; }
+.color-swatch[data-color='Yellow'] { background: #e6ac28; }
+.color-swatch[data-color='Green'] { background: #38aa72; }
+.color-swatch[data-color='Blue'] { background: #538af6; }
+.color-swatch[data-color='Purple'] { background: #ab77e5; }
 
 .tuning-presets {
   display: grid;

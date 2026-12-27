@@ -23,7 +23,20 @@
 
 **CullDesk（挑片台）** 是一款完全免费、开源、**可安装为本地离线桌面应用（PWA）**且**绝不上传任何私密照片到云端**的连拍挑片工具，定位为 **AfterShoot（$120/年）** 与 **Narrative Select（$180/年）** 的零成本开源平替。
 
-直接将旅行/人像照片文件夹（含 **相机 RAW `.ARW`/`.CR2`/`.NEF`/`.RAF`/`.DNG`** 零 WASM 秒解、**iPhone `.HEIC` / `.HEIF`** 本地 WASM 解码，以及 JPEG、PNG、WebP、AVIF）拖入浏览器（全部运算均在浏览器内存 + Web Worker 完成），或在终端运行 `npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.4.0/culldesk-0.4.0.tgz culldesk scan ./trip-photos/`，即可自动将连拍照片折叠为**连拍分组（Burst Stacks）**、通过光学锐度算法自动评选每组**最佳精选（Crown Pick #1）**、使用 **200% / 400% 多图同步眼部放大镜** 与 **实时曝光溢出斑马纹（`H`）** 0.5 秒揪出闭眼、跑焦与过曝，点击顶栏查看浏览器观测到的外部请求次数，按 **EXIF 机身/镜头/光圈/锐度** 精准筛选，并一键将全部入选照片（原图/RAW 或无损瘦身 WebP/JPEG）+ Lightroom `.xmp` + `cull-manifest.json` 打包为单个 `.zip` 下载。
+直接将旅行/人像照片文件夹（含 **相机 RAW `.ARW`/`.CR2`/`.NEF`/`.RAF`/`.DNG`** 零 WASM 秒解、**iPhone `.HEIC` / `.HEIF`** 本地 WASM 解码，以及 JPEG、PNG、WebP、AVIF）拖入浏览器（全部运算均在浏览器内存 + Web Worker 完成），或在终端运行 `npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.5.0/culldesk-0.5.0.tgz culldesk scan ./trip-photos/`，即可自动将连拍照片折叠为**连拍分组（Burst Stacks）**、通过光学锐度算法自动评选每组**最佳精选（Crown Pick #1）**、使用 **200% / 400% 多图同步眼部放大镜** 与 **实时曝光溢出斑马纹（`H`）** 0.5 秒揪出闭眼、跑焦与过曝，点击顶栏查看浏览器观测到的外部请求次数，按 **EXIF 机身/镜头/光圈/锐度** 精准筛选，并一键将全部入选照片（原图/RAW 或无损瘦身 WebP/JPEG）+ Lightroom `.xmp` + `cull-manifest.json` 打包为单个 `.zip` 下载。
+
+## v0.5.0 多机位校时与星级色标
+
+在连拍分组的「参数」里为每台相机设置校时秒数，快 30 秒填 `-30`，再点「校时分组」。同型号机身有 EXIF 序列号时可分别调整。不同机位的照片校正后相差 1 秒以内，即使视角不同也可以合并挑片。时间支持毫秒与 EXIF 时区，缺少拍摄时间的图片保留文件时间。校时不会改写照片。
+
+在检查面板点星级、选色标。可让色标跟随标记，或指定红、黄、绿、蓝、紫、无色标。到「导出」下载所有照片的 XMP 压缩包。按 [Adobe XMP 规范](https://developer.adobe.com/xmp/docs/xmp-namespaces/xmp/)，淘汰片的星级值为 `-1`。同名文件分目录保留，请先备份现有编辑，再将同名 XMP 与对应原片放在一起，在应用内读取元数据。[Capture One 的元数据设置](https://support.captureone.com/hc/en-us/articles/360002544898-Metadata-in-XMP-sidecar-files) 和色标名称会影响读取结果。
+
+```sh
+# 先从 JSON 查看机位名，再按各自偏差导出。已有同名 XMP 时停止写入。
+culldesk scan ./photos --format json
+culldesk scan ./photos --camera-offset "Demo Lab#CAM1=0" --camera-offset "Demo Lab#CAM2=-30" \
+  --sync-window 1 --pick-rating 4 --pick-color Blue --xmp-dir ./sidecars
+```
 
 ## v0.4.0 核心升级亮点
 
@@ -95,20 +108,20 @@
 
 ```bash
 # 扫描本地照片文件夹（支持 JPEG / PNG / 相机 RAW），自动聚类连拍、计算锐度曝光并输出中文报告
-npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.4.0/culldesk-0.4.0.tgz culldesk scan ./trip-photos/ --lang zh
+npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.5.0/culldesk-0.5.0.tgz culldesk scan ./trip-photos/ --lang zh
 
 # 一键生成 12 张 3 组连拍示例 JPEG 并立即体验 CLI 扫描
-npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.4.0/culldesk-0.4.0.tgz culldesk demo ./sample-trip
-npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.4.0/culldesk-0.4.0.tgz culldesk scan ./sample-trip --lang zh
+npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.5.0/culldesk-0.5.0.tgz culldesk demo ./sample-trip
+npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.5.0/culldesk-0.5.0.tgz culldesk scan ./sample-trip --lang zh
 
 # 导出结构化 JSON 报告并生成安全移出废片脚本
-npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.4.0/culldesk-0.4.0.tgz culldesk scan ./trip-photos/ --json ./audit.json --generate-script ./move-rejects.sh
+npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.5.0/culldesk-0.5.0.tgz culldesk scan ./trip-photos/ --json ./audit.json --generate-script ./move-rejects.sh
 
 # 预览模式（dry-run）：查看将移入淘汰回收目录的文件清单但不改动磁盘
-npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.4.0/culldesk-0.4.0.tgz culldesk scan ./trip-photos/ --move-rejects ./trip-photos/_culldesk_rejects --dry-run
+npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.5.0/culldesk-0.5.0.tgz culldesk scan ./trip-photos/ --move-rejects ./trip-photos/_culldesk_rejects --dry-run
 
 # 执行非破坏性安全移出（所有组内最佳精选保留在原目录）
-npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.4.0/culldesk-0.4.0.tgz culldesk scan ./trip-photos/ --move-rejects ./trip-photos/_culldesk_rejects
+npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.5.0/culldesk-0.5.0.tgz culldesk scan ./trip-photos/ --move-rejects ./trip-photos/_culldesk_rejects
 ```
 
 ---

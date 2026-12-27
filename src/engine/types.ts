@@ -20,6 +20,7 @@ export type ExposureStatus = 'balanced' | 'overexposed' | 'underexposed' | 'clip
 export interface PhotoExif {
   takenAt?: number;
   camera?: string;
+  bodySerialNumber?: string;
   lens?: string;
   aperture?: string;
   shutter?: string;
@@ -78,6 +79,9 @@ export interface BurstFeatures {
   colorHistogram: number[]; // 48-bin L2-normalized RGB histogram
 }
 
+export const XMP_COLORS = ['Red', 'Yellow', 'Green', 'Blue', 'Purple'] as const;
+export type XmpColor = typeof XMP_COLORS[number] | '';
+
 export interface PhotoRecord {
   id: string;
   name: string;
@@ -93,6 +97,10 @@ export interface PhotoRecord {
   isCrownPick: boolean;
   flag: FlagStatus;
   rating: number; // 0..5
+  /** Undefined follows pick/reject status. Empty string explicitly clears the label. */
+  colorLabel?: XmpColor;
+  cameraOffsetSec?: number;
+  syncedTimeMs?: number;
   previewUrl?: string;
   fullUrl?: string;
   isRaw?: boolean;
@@ -119,6 +127,10 @@ export interface BurstClusterOptions {
   maxHamming?: number;
   timeWindowMs?: number;
   minColorSimilarity?: number;
+  /** Signed corrections added to EXIF times, keyed by model and body serial. */
+  cameraOffsetsSec?: Readonly<Record<string, number>>;
+  /** Optional time-only matching for different camera angles. */
+  syncWindowMs?: number;
 }
 
 export type ViewMode = 'grid' | 'compare' | 'export';

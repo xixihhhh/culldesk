@@ -1,4 +1,4 @@
-import { parseImageExif } from './exif';
+import { parseImageExif, readCaptureClock } from './exif';
 import type { PhotoExif, RawFormat } from './types';
 
 export const RAW_EXTENSIONS = ['.arw', '.cr2', '.nef', '.raf', '.dng'] as const;
@@ -306,11 +306,7 @@ function extractExifFromIfd(
   if (exifPtr && exifPtr.rawValue > 0) {
     const { entries: subIfd } = parseIfdEntries(view, tiffStart, exifPtr.rawValue, littleEndian);
 
-    const dtOrig = subIfd.get(0x9003);
-    if (dtOrig) {
-      const parsed = parseExifDate(readAscii(bytes, dtOrig.valueOffset, dtOrig.count));
-      if (parsed) exif.takenAt = parsed;
-    }
+    readCaptureClock(bytes, subIfd, exif);
 
     const expTag = subIfd.get(0x829a);
     if (expTag && !exif.shutter) {
@@ -459,6 +455,7 @@ function mergeExifFields(primary: PhotoExif, secondary: PhotoExif): PhotoExif {
     width: primary.width || secondary.width || 0,
     height: primary.height || secondary.height || 0,
     takenAt: primary.takenAt ?? secondary.takenAt,
+    bodySerialNumber: primary.bodySerialNumber ?? secondary.bodySerialNumber,
     camera: primary.camera ?? secondary.camera,
     lens: primary.lens ?? secondary.lens,
     aperture: primary.aperture ?? secondary.aperture,

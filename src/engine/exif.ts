@@ -40,6 +40,28 @@ function parseExifDate(raw: string): number | undefined {
   return Number.isFinite(ts) ? ts : undefined;
 }
 
+/** Shared by JPEG, HEIF and TIFF-based RAW parsers. */
+export function readCaptureClock(
+  bytes: Uint8Array,
+  ifd: ReadonlyMap<number, { count: number; valueOffset: number }>,
+  exif: PhotoExif,
+): void {
+  const value = (tag: number) => {
+    const entry = ifd.get(tag);
+    return entry ? readAscii(bytes, entry.valueOffset, Math.min(entry.count, 128)) : '';
+  };
+  const serial = value(0xa431);
+  if (serial) exif.bodySerialNumber = serial;
+  const original = parseExifDate(value(0x9003));
+  if (original === undefined) return;
+  const subsecond = value(0x9291);
+  const ms = /^\d+$/.test(subsecond) ? Number(subsecond.padEnd(3, '0').slice(0, 3)) : 0;
+  const zone = /^([+-])(\d{2}):(\d{2})$/.exec(value(0x9011));
+  const minutes = zone && Number(zone[2]) <= 14 && Number(zone[3]) < 60
+    ? (zone[1] === '+' ? 1 : -1) * (Number(zone[2]) * 60 + Number(zone[3])) : 0;
+  exif.takenAt = original + ms - minutes * 60000;
+}
+
 function formatShutter(seconds: number): string {
   if (seconds <= 0) return '';
   if (seconds >= 1) {
@@ -140,11 +162,7 @@ function parseTiffBlockIntoExif(
   if (exifPtr) {
     const subIfd = parseIfd(view, tiffStart, exifPtr.rawValue, littleEndian);
 
-    const dtOrig = subIfd.get(0x9003);
-    if (dtOrig) {
-      const parsed = parseExifDate(readAscii(bytes, dtOrig.valueOffset, dtOrig.count));
-      if (parsed) exif.takenAt = parsed;
-    }
+    readCaptureClock(bytes, subIfd, exif);
 
     const expTag = subIfd.get(0x829a);
     if (expTag) {

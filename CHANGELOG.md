@@ -4,6 +4,11 @@ All notable changes to **CullDesk (挑片台)** are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0] - 2026-12-27
+
+- Align EXIF capture times across cameras by model and body serial number, preserving subsecond timing and timezone offsets. Group alternate angles locally without editing originals.
+- Choose independent XMP color labels and star ratings, export sidecars for all frames from the browser or CLI, and keep same-name files separate.
+
 ## [0.4.0] - 2026-12-26
 
 ### Added

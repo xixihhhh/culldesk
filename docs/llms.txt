@@ -1,12 +1,14 @@
-# CullDesk (挑片台) v0.4.0
+# CullDesk (挑片台) v0.5.0
 
 > 100% local-first, offline-installable PWA & CLI burst photo culler, Zero-WASM Camera RAW previewer (`.ARW`/`.CR2`/`.NEF`/`.RAF`/`.DNG`), 200% synchronized multi-photo eye loupe, real-time exposure clipping overlay ("Blinkies"), EXIF search & filter, 1-click Picked Batch ZIP export, and visually-lossless WebP/JPEG storage slimmer — free MIT alternative to AfterShoot & Narrative Select with zero cloud uploads.
+
+Adjust per-camera EXIF clock offsets in Stacks > Tune. Batch-export XMP ratings and color labels. CLI scan accepts --camera-offset "Model#serial=-3" --xmp-dir ./sidecars.
 
 ## Live Offline PWA & Links
 - Live Offline Web Studio (PWA): https://xixihhhh.github.io/culldesk/
 - GitHub Repository: https://github.com/xixihhhh/culldesk
 - Releases & Tarballs: https://github.com/xixihhhh/culldesk/releases
-- Official CLI Tarball (v0.4.0): https://github.com/xixihhhh/culldesk/releases/download/v0.4.0/culldesk-0.4.0.tgz
+- Official CLI Tarball (v0.5.0): https://github.com/xixihhhh/culldesk/releases/download/v0.5.0/culldesk-0.5.0.tgz
 - Chinese Documentation: https://github.com/xixihhhh/culldesk/blob/main/README.zh-CN.md
 
 ## Core Capabilities
@@ -23,10 +25,10 @@
 - **True Offline PWA, File Handling, Clipboard Paste & 390px Mobile UX**: Installable desktop/mobile PWA with `sw.js`, `file_handlers` (including `.arw`/`.cr2`/`.nef`/`.raf`/`.dng`/`.heic`), `Ctrl+V` paste, WebView guard, and touch-safe `<900px` bottom navigation.
 
 ## CLI Quickstart (Node.js >= 20)
-- `npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.4.0/culldesk-0.4.0.tgz culldesk demo ./sample-trip` — generate 12 realistic multi-burst JPEG samples
-- `npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.4.0/culldesk-0.4.0.tgz culldesk scan ./trip-photos/` — cluster bursts (JPEG/PNG/RAW), score sharpness & exposure locally
-- `npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.4.0/culldesk-0.4.0.tgz culldesk scan ./trip-photos/ --json ./audit.json --generate-script ./move-rejects.sh`
-- `npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.4.0/culldesk-0.4.0.tgz culldesk scan ./trip-photos/ --move-rejects ./trip-photos/_culldesk_rejects --dry-run`
+- `npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.5.0/culldesk-0.5.0.tgz culldesk demo ./sample-trip` — generate 12 realistic multi-burst JPEG samples
+- `npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.5.0/culldesk-0.5.0.tgz culldesk scan ./trip-photos/` — cluster bursts (JPEG/PNG/RAW), score sharpness & exposure locally
+- `npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.5.0/culldesk-0.5.0.tgz culldesk scan ./trip-photos/ --json ./audit.json --generate-script ./move-rejects.sh`
+- `npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.5.0/culldesk-0.5.0.tgz culldesk scan ./trip-photos/ --move-rejects ./trip-photos/_culldesk_rejects --dry-run`
 
 ## Keyboard Shortcuts
 - `P` Pick · `X` Reject · `U` Clear · `1-5` Star Rating (`0` clears)
