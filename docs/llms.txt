@@ -19,7 +19,7 @@
 - **Interactive 200% Before/After Storage Slimmer Split Preview**: Drag-compare Original vs live RAM-encoded WebP/JPEG at 200% with real PSNR (dB) and exact KB/% savings before batch exporting ZIPs.
 - **Non-Destructive Safe Triage**: Never deletes originals. Exports Adobe Lightroom `.xmp` sidecars, CSV/JSON optical audits, ZIP archives, and OS-native `move-rejects.sh` / `move-rejects.bat` cleanup scripts.
 - **Client-Side iPhone `.HEIC` / `.HEIF` Decoding (`src/engine/heic.ts`)**: Lazy-loaded pure-local bundled `libheif-js` WASM decoder (zero external CDN), preserving EXIF metadata with graceful fallback tips for unsupported HDR variants.
-- **Live Zero-Upload Privacy Audit Popover**: Interactive `PerformanceObserver`-backed badge reporting live `Uploaded Bytes: 0 B · External Requests: 0` with Airplane Mode verification tip and automatic browser language detection.
+- The network panel counts cross-origin resources observed by the browser. It cannot measure upload bytes. Files are processed locally.
 - **True Offline PWA, File Handling, Clipboard Paste & 390px Mobile UX**: Installable desktop/mobile PWA with `sw.js`, `file_handlers` (including `.arw`/`.cr2`/`.nef`/`.raf`/`.dng`/`.heic`), `Ctrl+V` paste, WebView guard, and touch-safe `<900px` bottom navigation.
 
 ## CLI Quickstart (Node.js >= 20)

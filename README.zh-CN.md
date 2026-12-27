@@ -23,7 +23,7 @@
 
 **CullDesk（挑片台）** 是一款完全免费、开源、**可安装为本地离线桌面应用（PWA）**且**绝不上传任何私密照片到云端**的连拍挑片工具，定位为 **AfterShoot（$120/年）** 与 **Narrative Select（$180/年）** 的零成本开源平替。
 
-直接将旅行/人像照片文件夹（含 **相机 RAW `.ARW`/`.CR2`/`.NEF`/`.RAF`/`.DNG`** 零 WASM 秒解、**iPhone `.HEIC` / `.HEIF`** 本地 WASM 解码，以及 JPEG、PNG、WebP、AVIF）拖入浏览器（全部运算均在浏览器内存 + Web Worker 完成），或在终端运行 `npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.4.0/culldesk-0.4.0.tgz culldesk scan ./trip-photos/`，即可自动将连拍照片折叠为**连拍分组（Burst Stacks）**、通过光学锐度算法自动评选每组**最佳精选（Crown Pick #1）**、使用 **200% / 400% 多图同步眼部放大镜** 与 **实时曝光溢出斑马纹（`H`）** 0.5 秒揪出闭眼、跑焦与过曝，点击顶栏「零上传」徽章可实时审计 `Uploaded Bytes: 0 B · External Requests: 0`，按 **EXIF 机身/镜头/光圈/锐度** 精准筛选，并一键将全部入选照片（原图/RAW 或无损瘦身 WebP/JPEG）+ Lightroom `.xmp` + `cull-manifest.json` 打包为单个 `.zip` 下载。
+直接将旅行/人像照片文件夹（含 **相机 RAW `.ARW`/`.CR2`/`.NEF`/`.RAF`/`.DNG`** 零 WASM 秒解、**iPhone `.HEIC` / `.HEIF`** 本地 WASM 解码，以及 JPEG、PNG、WebP、AVIF）拖入浏览器（全部运算均在浏览器内存 + Web Worker 完成），或在终端运行 `npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.4.0/culldesk-0.4.0.tgz culldesk scan ./trip-photos/`，即可自动将连拍照片折叠为**连拍分组（Burst Stacks）**、通过光学锐度算法自动评选每组**最佳精选（Crown Pick #1）**、使用 **200% / 400% 多图同步眼部放大镜** 与 **实时曝光溢出斑马纹（`H`）** 0.5 秒揪出闭眼、跑焦与过曝，点击顶栏查看浏览器观测到的外部请求次数，按 **EXIF 机身/镜头/光圈/锐度** 精准筛选，并一键将全部入选照片（原图/RAW 或无损瘦身 WebP/JPEG）+ Lightroom `.xmp` + `cull-manifest.json` 打包为单个 `.zip` 下载。
 
 ## v0.4.0 核心升级亮点
 

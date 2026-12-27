@@ -107,7 +107,7 @@ export function formatAuditBytes(bytes: number): string {
 }
 
 /**
- * Starts a live zero-upload audit backed by `PerformanceObserver` (with safe fallback).
+ * Starts a browser resource monitor backed by `PerformanceObserver` (with safe fallback).
  */
 export function startLivePrivacyAudit(
   onUpdate: (summary: PrivacyAuditSummary) => void,
@@ -135,7 +135,7 @@ export function startLivePrivacyAudit(
 
   try {
     const existing = performance.getEntriesByType('resource') as PrivacyResourceEntryLike[];
-    collect(existing);
+    collect(existing); // The observer below must not replay these entries.
   } catch {
     onUpdate(summarizePrivacyAudit([], pageOrigin, 0));
   }
@@ -146,7 +146,7 @@ export function startLivePrivacyAudit(
       observer = new PerformanceObserver((entryList) => {
         collect(entryList.getEntries() as unknown as PrivacyResourceEntryLike[]);
       });
-      observer.observe({ type: 'resource', buffered: true });
+      observer.observe({ type: 'resource', buffered: false });
     } catch {
       try {
         observer = new PerformanceObserver((entryList) => {

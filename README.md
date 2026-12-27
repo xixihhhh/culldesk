@@ -7,7 +7,7 @@
   <a href="https://xixihhhh.github.io/culldesk/"><strong>Launch Offline Web Studio</strong></a> ·
   <a href="./README.zh-CN.md"><strong>简体中文文档</strong></a> ·
   <a href="#cli-usage"><strong>CLI Quickstart</strong></a> ·
-  <a href="#computer-vision-engine"><strong>How It Works</strong></a>
+  <a href="#core-features"><strong>How It Works</strong></a>
 </p>
 
 <p>
@@ -21,7 +21,7 @@
 
 ---
 
-**CullDesk** is a free, open-source, **installable offline PWA** and zero-upload alternative to **AfterShoot ($120/yr)** and **Narrative Select ($180/yr)**. Drop a local trip or portrait folder (**Camera RAW `.ARW`/`.CR2`/`.NEF`/`.RAF`/`.DNG`** parsed locally with zero WASM, **iPhone `.HEIC`/`.HEIF`** decoded via local bundled WASM, plus JPEG, PNG, WebP, AVIF) into the browser — or run `npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.4.0/culldesk-0.4.0.tgz culldesk scan ./trip-photos/` from your terminal — to automatically fold continuous burst shots into stacks, mathematically crown the razor-sharp winner in every burst, inspect eyes side-by-side at **200% / 400% synchronized zoom** with **real-time exposure clipping blinkies (`H`)**, filter by **EXIF camera/lens/aperture/sharpness**, verify zero network uploads via the live **`PerformanceObserver` Privacy Audit Popover**, and export all Picked photos (Original/RAW or Slimmed WebP/JPEG) + Lightroom `.xmp` sidecars + `cull-manifest.json` in a **1-click Picked Batch ZIP** locally without ever uploading private photos to the cloud.
+**CullDesk** is a free, open-source, **installable offline PWA** and zero-upload alternative to **AfterShoot ($120/yr)** and **Narrative Select ($180/yr)**. Drop a local trip or portrait folder (**Camera RAW `.ARW`/`.CR2`/`.NEF`/`.RAF`/`.DNG`** parsed locally with zero WASM, **iPhone `.HEIC`/`.HEIF`** decoded via local bundled WASM, plus JPEG, PNG, WebP, AVIF) into the browser — or run `npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.4.0/culldesk-0.4.0.tgz culldesk scan ./trip-photos/` from your terminal — to automatically fold continuous burst shots into stacks, mathematically crown the razor-sharp winner in every burst, inspect eyes side-by-side at **200% / 400% synchronized zoom** with **real-time exposure clipping blinkies (`H`)**, filter by **EXIF camera/lens/aperture/sharpness**, view cross-origin resource requests in the **Browser network activity** panel, and export all Picked photos (Original/RAW or Slimmed WebP/JPEG) + Lightroom `.xmp` sidecars + `cull-manifest.json` in a **1-click Picked Batch ZIP** locally without ever uploading private photos to the cloud.
 
 ## What's New in v0.4.0
 
@@ -64,7 +64,7 @@
 | **Zero-WASM Camera RAW Previews** | **`.ARW` / `.CR2` / `.NEF` / `.RAF` / `.DNG` (`<10ms`)** | Desktop only | Desktop only |
 | **1-Click Picked Batch ZIP Export** | **Zero-dep ZIP (Originals/Slimmed + `.xmp` + manifest)** | Catalog only | Catalog only |
 | **iPhone `.HEIC` / `.HEIF` Client Decoding** | **Pure-local lazy-loaded WASM + EXIF preserved** | Desktop only | Desktop only |
-| **Live Zero-Upload Privacy Audit** | **Interactive `PerformanceObserver` popover (`0 B`)** | No | No |
+| **Browser network activity** | **Observed external resource count** | No | No |
 
 ---
 

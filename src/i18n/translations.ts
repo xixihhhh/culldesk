@@ -106,7 +106,7 @@ export interface Translations {
   splitCompressed: string;
   splitDragHint: string;
   privacyPopoverTitle: string;
-  privacyUploadedBytes: string;
+  privacyNoUpload: string;
   privacyExternalReqs: string;
   privacyObserverStatus: string;
   privacyObserverActive: string;
@@ -140,7 +140,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
   en: {
     brandName: 'CullDesk',
     brandSub: 'LOCAL DARKROOM',
-    localBadge: '100% Local RAM · Zero Upload',
+    localBadge: 'Local processing',
     viewGrid: 'Stacks',
     viewCompare: 'Compare Loupe',
     viewExport: 'Export & Slim',
@@ -253,14 +253,14 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     splitOriginal: 'ORIGINAL',
     splitCompressed: 'SLIMMED',
     splitDragHint: 'Drag divider to compare',
-    privacyPopoverTitle: 'Live Zero-Upload Privacy Audit',
-    privacyUploadedBytes: 'Uploaded Bytes:',
-    privacyExternalReqs: 'External Requests:',
-    privacyObserverStatus: 'Monitor',
-    privacyObserverActive: 'PerformanceObserver Live',
+    privacyPopoverTitle: 'Browser network activity',
+    privacyNoUpload: 'No online upload observed',
+    privacyExternalReqs: 'External requests observed: ',
+    privacyObserverStatus: 'Source',
+    privacyObserverActive: 'Browser resources',
     privacyLocalAssets: 'Same-Origin Local Loads',
     privacyAirplaneTip:
-      'Verification tip: Turn on Airplane Mode or disconnect Wi-Fi before dropping your photos — HEIC decoding, burst stacking & export still work 100% locally.',
+      'Files are processed locally. This count covers cross-origin resources reported by the browser. It cannot measure upload traffic. Try going offline after loading the app.',
     mobileNavStacks: 'Stacks',
     mobileNavStage: 'Stage',
     mobileNavCompare: 'Loupe',
@@ -290,7 +290,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
   zh: {
     brandName: 'CullDesk 挑片台',
     brandSub: '本地暗房',
-    localBadge: '100% 本地内存运算 · 零上传',
+    localBadge: '本地处理',
     viewGrid: '连拍组',
     viewCompare: '同步放大镜',
     viewExport: '导出与瘦身',
@@ -403,14 +403,14 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     splitOriginal: '原图',
     splitCompressed: '瘦身后',
     splitDragHint: '拖动分屏线对比画质',
-    privacyPopoverTitle: '实时零上传隐私审计',
-    privacyUploadedBytes: '已上传字节:',
-    privacyExternalReqs: '外部请求:',
-    privacyObserverStatus: '审计引擎',
-    privacyObserverActive: 'PerformanceObserver 实时监测',
+    privacyPopoverTitle: '浏览器网络记录',
+    privacyNoUpload: '未观测到联网上传',
+    privacyExternalReqs: '浏览器观测到的外部请求：',
+    privacyObserverStatus: '数据来源',
+    privacyObserverActive: '浏览器资源记录',
     privacyLocalAssets: '同源本地资源加载',
     privacyAirplaneTip:
-      '验证小贴士：拖入私密照片前可先断开 Wi-Fi 或开启飞行模式，iPhone HEIC 解码、连拍聚类、200% 对比与瘦身导出照常 100% 离线运行。',
+      '文件在本机处理。这里仅统计浏览器记录的外部资源请求，无法测量上传流量。可在页面加载后断网试用。',
     mobileNavStacks: '连拍组',
     mobileNavStage: '挑片台',
     mobileNavCompare: '对比',

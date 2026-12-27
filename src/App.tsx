@@ -134,6 +134,7 @@ export function App() {
   // Sync HTML data-theme attribute & persist darkroom preferences locally
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
+    document.documentElement.lang = locale === 'zh' ? 'zh-CN' : 'en';
     try {
       window.localStorage.setItem(PREFS_KEY, JSON.stringify({ locale, theme, tuning }));
     } catch {

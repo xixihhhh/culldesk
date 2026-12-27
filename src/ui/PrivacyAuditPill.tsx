@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  formatAuditBytes,
   startLivePrivacyAudit,
   type PrivacyAuditSummary,
 } from '../engine/privacy-audit';
@@ -61,7 +60,7 @@ export function PrivacyAuditPill({ locale, t }: PrivacyAuditPillProps) {
         <span className={`local-dot ${isZeroUpload ? '' : 'local-dot-warn'}`} />
         <span className="local-pill-label-full">{t.localBadge}</span>
         <span className="local-pill-label-short">
-          {locale === 'zh' ? '0 B 零上传' : '0 B Local'}
+          {locale === 'zh' ? '本地' : 'Local'}
         </span>
       </button>
 
@@ -87,13 +86,11 @@ export function PrivacyAuditPill({ locale, t }: PrivacyAuditPillProps) {
           </div>
 
           <div className="privacy-metric-line mono">
-            <span>{t.privacyUploadedBytes}</span>
-            <strong className="text-keep">{formatAuditBytes(audit.uploadedBytes)}</strong>
-            <span className="privacy-sep">·</span>
             <span>{t.privacyExternalReqs}</span>
             <strong className={audit.externalRequests === 0 ? 'text-keep' : 'text-crown'}>
               {audit.externalRequests}
             </strong>
+            {audit.externalRequests === 0 && audit.uploadedBytes === 0 && <span>{t.privacyNoUpload}</span>}
           </div>
 
           <div className="privacy-telemetry-grid mono">

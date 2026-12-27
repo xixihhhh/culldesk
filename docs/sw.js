@@ -1,16 +1,16 @@
-const CACHE_NAME = 'culldesk-pwa-v0.4.0';
+const CACHE_PREFIX = 'culldesk-pwa-';
+const CACHE_NAME = 'culldesk-pwa-v0.4.0-d5d800156361';
 const CORE_ASSETS = [
-  './',
-  './index.html',
-  './manifest.webmanifest',
-  './app/index.js',
-  './app/index.css',
-  './app/analysis.worker.js',
-  './app/libheif-bundle.js',
-  './assets/icon-192.png',
-  './assets/icon-512.png',
+  "./",
+  "./index.html",
+  "./manifest.webmanifest",
+  "./app/index.js",
+  "./app/index.css",
+  "./app/analysis.worker.js",
+  "./app/libheif-bundle.js",
+  "./assets/icon-192.png",
+  "./assets/icon-512.png"
 ];
-
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
@@ -25,7 +25,10 @@ self.addEventListener('activate', (event) => {
     caches
       .keys()
       .then((keys) =>
-        Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))),
+        Promise.all(
+          keys.filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
+            .map((key) => caches.delete(key))
+        ),
       )
       .then(() => self.clients.claim()),
   );
@@ -36,51 +39,41 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
+  const scope = new URL(self.registration.scope);
+  if (url.origin !== scope.origin || !url.pathname.startsWith(scope.pathname)) return;
 
-  // Navigation requests: serve cached app shell for root/index routes
+  // Never store a deep link, error page or query result over the installed shell.
   if (request.mode === 'navigate') {
-    const isRootApp =
-      url.pathname.endsWith('/') || url.pathname.endsWith('/index.html');
-    if (isRootApp) {
-      event.respondWith(
-        caches.match('./index.html').then((cached) => {
-          const networkFetch = fetch(request)
-            .then((response) => {
-              if (response && response.ok) {
-                const copy = response.clone();
-                caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy));
-              }
-              return response;
-            })
-            .catch(() => cached);
-          return cached || networkFetch;
-        }),
-      );
-      return;
-    }
+    event.respondWith(
+      fetch(request).catch(async () => {
+        const cache = await caches.open(CACHE_NAME);
+        return (await cache.match('./index.html')) || offline();
+      })
+    );
+    return;
   }
 
-  // Static assets: cache-first with network fallback & background cache fill
-  event.respondWith(
-    caches.match(request).then((cached) => {
-      if (cached) {
-        return cached;
+  // Match this app's cache only. A missing asset must never receive HTML.
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const hit = await cache.match(request);
+    if (hit) return hit;
+    try {
+      const response = await fetch(request);
+      if (response.status === 200 && response.type === 'basic' && !response.redirected && !url.search) {
+        await cache.put(request, response.clone()).catch(() => {});
       }
-      return fetch(request)
-        .then((response) => {
-          if (response && response.ok && response.type === 'basic') {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-          }
-          return response;
-        })
-        .catch(() => {
-          if (request.mode === 'navigate') {
-            return caches.match('./index.html');
-          }
-          return new Response('Offline', { status: 503, statusText: 'Offline' });
-        });
-    }),
-  );
+      return response;
+    } catch {
+      return offline();
+    }
+  })());
 });
+
+function offline() {
+  return new Response('Unavailable offline', {
+    status: 503,
+    statusText: 'Service Unavailable',
+    headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+  });
+}

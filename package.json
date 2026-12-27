@@ -59,7 +59,7 @@
     "dev": "vite",
     "typecheck": "tsc --noEmit",
     "build:cli": "tsup",
-    "build:web": "node scripts/clean-web-app.mjs && vite build",
+    "build:web": "node scripts/clean-web-app.mjs && vite build && node scripts/postbuild-pwa.mjs",
     "build": "npm run build:cli && npm run build:web",
     "test": "vitest run",
     "test:watch": "vitest",
