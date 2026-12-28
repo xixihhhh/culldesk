@@ -18,13 +18,13 @@ for (const path of CORE_ASSETS.slice(1)) hash.update(readFileSync('docs/' + path
 const digest = hash.digest('hex').slice(0, 12);
 
 const sw = `const CACHE_PREFIX = 'culldesk-pwa-';
-const CACHE_NAME = 'culldesk-pwa-v${version}-sw2-${digest}';
+const CACHE_NAME = 'culldesk-pwa-v${version}-sw3-${digest}';
 const CORE_ASSETS = ${JSON.stringify(CORE_ASSETS, null, 2)};
-// An upgrade can arrive before the previous HTTP cache entries expire.
+// Bypass stale HTTP entries without replacing them if installation fails.
 async function precache() {
   const entries = await Promise.all(CORE_ASSETS.map(async (path) => {
     const url = new URL(path, self.registration.scope);
-    const response = await fetch(new Request(url, { cache: 'reload' }));
+    const response = await fetch(new Request(url, { cache: 'no-store' }));
     const isPage = path === './' || path.endsWith('.html');
     if (response.status !== 200 || response.redirected ||
         (isPage && !response.headers.get('Content-Type')?.includes('text/html'))) {

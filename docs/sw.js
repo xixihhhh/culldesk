@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'culldesk-pwa-';
-const CACHE_NAME = 'culldesk-pwa-v0.5.0-sw2-5347e7fb7b74';
+const CACHE_NAME = 'culldesk-pwa-v0.5.0-sw3-5347e7fb7b74';
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -11,11 +11,11 @@ const CORE_ASSETS = [
   "./assets/icon-192.png",
   "./assets/icon-512.png"
 ];
-// An upgrade can arrive before the previous HTTP cache entries expire.
+// Bypass stale HTTP entries without replacing them if installation fails.
 async function precache() {
   const entries = await Promise.all(CORE_ASSETS.map(async (path) => {
     const url = new URL(path, self.registration.scope);
-    const response = await fetch(new Request(url, { cache: 'reload' }));
+    const response = await fetch(new Request(url, { cache: 'no-store' }));
     const isPage = path === './' || path.endsWith('.html');
     if (response.status !== 200 || response.redirected ||
         (isPage && !response.headers.get('Content-Type')?.includes('text/html'))) {
