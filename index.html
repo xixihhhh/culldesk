@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>CullDesk — Local-First Offline AI Burst Photo Culler &amp; Sync Eye Loupe</title>
+    <title>CullDesk 挑片台 — Local RAW Photo Culling, EXIF Sync &amp; XMP</title>
     <meta
       name="description"
-      content="100% local-first offline PWA &amp; CLI burst photo culler, 200% synchronized eye loupe, exposure clipping blinkies (H), EXIF search &amp; filter, and lossless WebP storage slimmer. Zero cloud upload."
+      content="Cull RAW bursts locally, compare sharpness at 200%, sync camera clocks with EXIF offsets and export XMP stars and color labels. Photos stay on your device."
     />
     <meta name="theme-color" content="#0B0B0C" />
     <link rel="canonical" href="https://xixihhhh.github.io/culldesk/" />
@@ -14,24 +14,23 @@
     <link rel="apple-touch-icon" href="./assets/icon-192.png" />
 
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="CullDesk" />
     <meta property="og:url" content="https://xixihhhh.github.io/culldesk/" />
-    <meta property="og:title" content="CullDesk — Offline Burst Photo Culler, Blinkies &amp; 200% Sync Eye Loupe" />
-    <meta
-      property="og:description"
-      content="Auto-stack bursts, crown the sharpest frame, inspect eyes at 200% synchronized zoom with live clipping blinkies, filter by EXIF, and slim storage locally with zero cloud upload."
-    />
-    <meta property="og:image" content="https://xixihhhh.github.io/culldesk/assets/social-preview.png" />
-    <meta property="og:image:width" content="1280" />
-    <meta property="og:image:height" content="640" />
-    <meta property="og:image:alt" content="CullDesk 200% Synchronized Eye Loupe and Burst Photo Culler Darkroom" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale:alternate" content="zh_CN" />
+    <meta property="og:title" content="CullDesk — Offline RAW photo culling and EXIF clock sync" />
+    <meta property="og:description" content="Compare burst sharpness, align multiple cameras and export XMP ratings without uploading photos. 本地 RAW 选片、多机位 EXIF 校时与 XMP 星标色标导出。" />
+    <meta property="og:image" content="https://xixihhhh.github.io/culldesk/assets/culldesk-compare-loupe.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1440" />
+    <meta property="og:image:height" content="900" />
+    <meta property="og:image:alt" content="CullDesk comparing four burst frames at 200% with sharpness scores and exposure warnings" />
 
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="CullDesk — Local-First Offline Burst Photo Culler &amp; Sync Eye Loupe" />
-    <meta
-      name="twitter:description"
-      content="100% offline installable PWA &amp; CLI burst photo culler with 200% Sync Eye Loupe, Blinkies (H), EXIF filter, and 200% Before/After WebP storage slimmer."
-    />
-    <meta name="twitter:image" content="https://xixihhhh.github.io/culldesk/assets/social-preview.png" />
+    <meta name="twitter:title" content="CullDesk — Offline RAW photo culling and EXIF clock sync" />
+    <meta name="twitter:description" content="Compare burst sharpness, align multiple cameras and export XMP ratings without uploading photos. 本地 RAW 选片、多机位 EXIF 校时与 XMP 星标色标导出。" />
+    <meta name="twitter:image" content="https://xixihhhh.github.io/culldesk/assets/culldesk-compare-loupe.png" />
+    <meta name="twitter:image:alt" content="CullDesk comparing four burst frames at 200% with sharpness scores and exposure warnings" />
 
     <link
       rel="icon"
@@ -52,32 +51,222 @@
         "downloadUrl": "https://github.com/xixihhhh/culldesk/releases",
         "license": "https://opensource.org/licenses/MIT",
         "screenshot": "https://xixihhhh.github.io/culldesk/assets/culldesk-compare-loupe.png",
-        "description": "100% local-first offline PWA & CLI burst photo culler, synchronized 200% eye loupe, real-time exposure clipping blinkies, EXIF search & filter, and lossless storage slimmer.",
+        "description": "Cull RAW bursts locally, compare sharpness at 200%, sync camera clocks with EXIF offsets and export XMP stars and color labels. Photos stay on your device.",
         "offers": {
           "@type": "Offer",
           "price": "0",
           "priceCurrency": "USD"
         },
         "featureList": [
-          "Zero-WASM Camera RAW Embedded Preview Engine (.ARW, .CR2, .NEF, .RAF, .DNG) with EXIF parsing",
-          "1-Click Picked Batch ZIP Export (Original or Slimmed WebP/JPEG + Lightroom .xmp + cull-manifest.json)",
-          "64-bit dHash burst clustering & Laplacian/Tenengrad Crown Pick scoring",
-          "Synchronized 200% & 400% multi-photo eye loupe",
-          "Real-time exposure clipping overlay (Blinkies, shortcut H)",
-          "EXIF Camera/Lens/Aperture/Flag/Rating/Sharpness search & filter bar",
-          "Interactive 200% Before/After WebP/JPEG Storage Slimmer split preview",
-          "Installable offline PWA with cache-first Service Worker & Node CLI"
+          "Embedded JPEG previews for ARW, CR2, NEF, RAF and DNG, plus JPEG, PNG and WebP images",
+          "Burst grouping and sharpness ranking with synchronized 200% and 400% inspection",
+          "Per-camera EXIF clock offsets for matching different views of the same moment",
+          "Batch export of standard XMP rating and color label sidecars for Lightroom, Capture One and darktable workflows",
+          "EXIF filters, exposure clipping warnings and ZIP export of selected originals",
+          "Offline web app and local command-line scanner"
         ],
         "author": {
           "@type": "Person",
           "name": "xixihhhh",
           "url": "https://github.com/xixihhhh"
-        }
+        },
+        "inLanguage": [
+          "en",
+          "zh-CN"
+        ],
+        "image": "https://xixihhhh.github.io/culldesk/assets/culldesk-compare-loupe.png"
       }
     </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "inLanguage": [
+          "en",
+          "zh-CN"
+        ],
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "inLanguage": "en",
+            "name": "Which photos can I preview?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "CullDesk reads embedded JPEG previews in ARW, CR2, NEF, RAF and DNG files. It also opens JPEG, PNG and WebP. RAW files need a usable embedded preview. Canon CR3 previews are not available yet. We’re collecting sample files from photographers."
+            }
+          },
+          {
+            "@type": "Question",
+            "inLanguage": "en",
+            "name": "How do I sync two camera clocks?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Find the same moment in both sets of photos. If the second camera was 30 seconds fast, enter −30 seconds for it under Tune and select Sync bursts. The EXIF offset affects grouping and leaves the recorded time intact."
+            }
+          },
+          {
+            "@type": "Question",
+            "inLanguage": "en",
+            "name": "Can I use my ratings in Lightroom, Capture One or darktable?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Export standard XMP sidecars with stars and color labels. Back up existing edits, place each .xmp beside its matching original and read the metadata in your editor. Label names and import settings vary. We’re still collecting community samples for Capture One .cos and darktable-specific exports. Neither is available yet."
+            }
+          },
+          {
+            "@type": "Question",
+            "inLanguage": "en",
+            "name": "Do my photos leave my computer?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. CullDesk analyzes photos on your device and writes ratings to separate XMP files. Your originals stay unchanged. Once the app is cached, you can reopen it offline."
+            }
+          },
+          {
+            "@type": "Question",
+            "inLanguage": "zh-CN",
+            "name": "当前能预览哪些照片？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "支持读取 ARW、CR2、NEF、RAF、DNG 内嵌的 JPEG 预览，也能直接打开 JPEG、PNG 和 WebP。RAW 文件需要有可用的内嵌预览图。Canon CR3 仍在收集社区样本，暂不支持。"
+            }
+          },
+          {
+            "@type": "Question",
+            "inLanguage": "zh-CN",
+            "name": "多机位 EXIF 时钟偏移怎么同步？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "找出两台相机拍到的同一瞬间。假如第二台快了 30 秒，在「参数」里给它填入 −30 秒，再点「校时分组」。校正只用于分组，照片里的拍摄时间保持不变。"
+            }
+          },
+          {
+            "@type": "Question",
+            "inLanguage": "zh-CN",
+            "name": "如何把星标和色标带到 Lightroom、Capture One 或 darktable？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "导出通用 XMP 星标色标旁车文件，先备份已有编辑，再把同名 .xmp 放在原片旁，在修图软件里读取元数据。色标名称和导入设置会影响结果。Capture One 的 .cos 和 darktable 专用格式仍在收集社区样本，暂不支持导出。"
+            }
+          },
+          {
+            "@type": "Question",
+            "inLanguage": "zh-CN",
+            "name": "照片会上传吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "不会。照片不出本地硬盘，浏览器在本机完成分析。XMP 旁车单独保存评分和色标，不改动原片。首次联网加载并缓存应用后，断网也能重新打开选片。"
+            }
+          }
+        ]
+      }
+    </script>
+
+    <style>
+      /* Allow normal page scrolling until React replaces the guide. */
+      html:has(.photo-guide), body:has(.photo-guide), #root:has(> .photo-guide) {
+        height: auto;
+        overflow: visible;
+      }
+      @supports not selector(:has(*)) {
+        .photo-guide { height: 100%; overflow: auto; }
+      }
+      .photo-guide {
+        --accent: var(--crown, #f59e0b);
+        max-width: 1200px;
+        margin: auto;
+        padding: clamp(24px, 4vw, 58px) clamp(20px, 5vw, 56px) 64px;
+        font-size: 16px;
+        line-height: 1.65;
+        color: #c4c4ca;
+        overflow-wrap: anywhere;
+      }
+      .photo-guide header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: clamp(28px, 5vw, 64px);
+        padding-bottom: clamp(30px, 4vw, 54px);
+        border-bottom: 1px solid #323238;
+      }
+      .photo-guide header > div { flex: 1 1 350px; }
+      .photo-guide header > noscript { flex: 1.25 1 410px; min-width: 0; }
+      .photo-guide img { display: block; width: 100%; height: auto; border: 1px solid #323238; border-radius: 8px; }
+      .photo-guide h1, .photo-guide h2, .photo-guide dt { margin: 0; color: #f4f4f5; line-height: 1.3; }
+      .photo-guide h1 { font-size: clamp(38px, 5vw, 60px); letter-spacing: -0.05em; }
+      .photo-guide h1 span { color: var(--accent); font-size: 0.46em; letter-spacing: 0; }
+      .photo-guide header p { margin: 14px 0; font-size: clamp(17px, 1.5vw, 20px); line-height: 1.5; }
+      .photo-guide nav { display: flex; gap: 24px; align-items: center; min-height: 44px; }
+      .photo-guide a { color: var(--accent); text-underline-offset: 4px; }
+      .photo-guide a:hover { color: white; }
+      .photo-guide a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+      .photo-guide small { display: block; margin-top: 12px; color: #a1a1aa; font-size: 14px; }
+      .photo-guide article { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: clamp(36px, 6vw, 76px); }
+      .photo-guide section { padding-top: 32px; }
+      .photo-guide h2 { font-size: 23px; letter-spacing: -0.02em; }
+      .photo-guide h2 + p { margin: 12px 0 32px; }
+      .photo-guide kbd { padding: 1px 5px; border: 1px solid #45454b; border-radius: 4px; font-size: 0.9em; color: white; }
+      .photo-guide dt { font-size: 17px; font-weight: 600; margin-top: 24px; }
+      .photo-guide dd { margin: 8px 0 0; }
+      .photo-guide [lang="zh-CN"] { line-height: 1.8; }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <main class="photo-guide">
+        <header>
+          <div>
+            <h1>CullDesk <span lang="zh-CN">挑片台</span></h1>
+            <p>Pick the sharpest frame from a RAW burst. Match shots from different cameras and take your ratings into your editor.</p>
+            <p lang="zh-CN">本地 RAW 选片，放大对比连拍细节，对齐多机位时间，再导出星标和色标。</p>
+            <nav aria-label="Quick start">
+              <a href="#en">English guide</a>
+              <a href="#zh" lang="zh-CN">中文指南</a>
+            </nav>
+            <noscript>
+              <small>Enable JavaScript to open the darkroom.<br /><span lang="zh-CN">启用 JavaScript 即可开始选片。</span></small>
+            </noscript>
+          </div>
+          <noscript>
+            <img src="./assets/culldesk-compare-loupe.png" width="1440" height="900" alt="CullDesk comparing four burst frames at 200% with sharpness scores and exposure warnings" />
+          </noscript>
+        </header>
+        <article>
+          <section id="en" lang="en">
+            <h2>Compare a burst</h2>
+            <p>Drop a folder into CullDesk and open a burst. The sharpness score suggests a starting frame. Press <kbd>C</kbd> to compare the same detail at 200% across shots. Check the eyes and expression, then press <kbd>P</kbd> to keep a frame or <kbd>1</kbd> to <kbd>5</kbd> to rate it.</p>
+            <h2>Frequently asked questions</h2>
+            <dl>
+              <dt>Which photos can I preview?</dt>
+              <dd>CullDesk reads embedded JPEG previews in ARW, CR2, NEF, RAF and DNG files. It also opens JPEG, PNG and WebP. RAW files need a usable embedded preview. Canon CR3 previews are not available yet. We’re collecting sample files from photographers.</dd>
+              <dt>How do I sync two camera clocks?</dt>
+              <dd>Find the same moment in both sets of photos. If the second camera was 30 seconds fast, enter −30 seconds for it under Tune and select Sync bursts. The EXIF offset affects grouping and leaves the recorded time intact.</dd>
+              <dt>Can I use my ratings in Lightroom, Capture One or darktable?</dt>
+              <dd>Export standard XMP sidecars with stars and color labels. Back up existing edits, place each .xmp beside its matching original and read the metadata in your editor. Label names and import settings vary. We’re still collecting community samples for Capture One .cos and darktable-specific exports. Neither is available yet.</dd>
+              <dt>Do my photos leave my computer?</dt>
+              <dd>No. CullDesk analyzes photos on your device and writes ratings to separate XMP files. Your originals stay unchanged. Once the app is cached, you can reopen it offline.</dd>
+            </dl>
+            <a href="https://github.com/xixihhhh/culldesk/blob/main/README.md">Read the full guide</a>
+          </section>
+          <section id="zh" lang="zh-CN">
+            <h2>连拍清晰度评估</h2>
+            <p>拖入照片文件夹，打开一组连拍。先看清晰度评分靠前的照片，再按 <kbd>C</kbd> 同步放大到 200%，逐张对比眼神和表情。按 <kbd>P</kbd> 标记入选，按 <kbd>1</kbd> 至 <kbd>5</kbd> 打星。</p>
+            <h2>常见问题</h2>
+            <dl>
+              <dt>当前能预览哪些照片？</dt>
+              <dd>支持读取 ARW、CR2、NEF、RAF、DNG 内嵌的 JPEG 预览，也能直接打开 JPEG、PNG 和 WebP。RAW 文件需要有可用的内嵌预览图。Canon CR3 仍在收集社区样本，暂不支持。</dd>
+              <dt>多机位 EXIF 时钟偏移怎么同步？</dt>
+              <dd>找出两台相机拍到的同一瞬间。假如第二台快了 30 秒，在「参数」里给它填入 −30 秒，再点「校时分组」。校正只用于分组，照片里的拍摄时间保持不变。</dd>
+              <dt>如何把星标和色标带到 Lightroom、Capture One 或 darktable？</dt>
+              <dd>导出通用 XMP 星标色标旁车文件，先备份已有编辑，再把同名 .xmp 放在原片旁，在修图软件里读取元数据。色标名称和导入设置会影响结果。Capture One 的 .cos 和 darktable 专用格式仍在收集社区样本，暂不支持导出。</dd>
+              <dt>照片会上传吗？</dt>
+              <dd>不会。照片不出本地硬盘，浏览器在本机完成分析。XMP 旁车单独保存评分和色标，不改动原片。首次联网加载并缓存应用后，断网也能重新打开选片。</dd>
+            </dl>
+            <a href="https://github.com/xixihhhh/culldesk/blob/main/README.zh-CN.md">查看完整中文指南</a>
+          </section>
+        </article>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'culldesk-pwa-';
-const CACHE_NAME = 'culldesk-pwa-v0.5.0-885f51f847eb';
+const CACHE_NAME = 'culldesk-pwa-v0.5.0-5347e7fb7b74';
 const CORE_ASSETS = [
   "./",
   "./index.html",
