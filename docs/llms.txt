@@ -1,34 +1,36 @@
-# CullDesk (挑片台) v0.5.0
+# CullDesk (挑片台) v0.6.0
 
-> 100% local-first, offline-installable PWA & CLI burst photo culler, Zero-WASM Camera RAW previewer (`.ARW`/`.CR2`/`.NEF`/`.RAF`/`.DNG`), 200% synchronized multi-photo eye loupe, real-time exposure clipping overlay ("Blinkies"), EXIF search & filter, 1-click Picked Batch ZIP export, and visually-lossless WebP/JPEG storage slimmer — free MIT alternative to AfterShoot & Narrative Select with zero cloud uploads.
+> 100% local-first, offline-installable PWA & CLI burst photo culler, Zero-WASM Camera RAW previewer (`.ARW`/`.CR2`/`.CR3`/`.NEF`/`.RAF`/`.DNG`/`.ORF`/`.RW2`/`.PEF`), multi-catalog sidecar exporter (`Lightroom Classic .xmp` | `Darktable .xmp` | `Capture One .cos`), 200% synchronized multi-photo eye loupe, real-time exposure clipping overlay ("Blinkies"), EXIF search & filter, 1-click Picked Batch ZIP export, and visually-lossless WebP/JPEG storage slimmer — free MIT alternative to AfterShoot & Narrative Select with zero cloud uploads.
 
-Adjust per-camera EXIF clock offsets in Stacks > Tune. Batch-export XMP ratings and color labels. CLI scan accepts --camera-offset "Model#serial=-3" --xmp-dir ./sidecars.
+Adjust per-camera EXIF clock offsets in Stacks > Tune. Batch-export Lightroom Classic `.xmp`, Darktable `.xmp`, or Capture One `.cos` ratings and color labels. CLI scan accepts `--camera-offset "Model#serial=-3" --sidecar-format lightroom|darktable|captureone --xmp-dir ./sidecars`.
 
 ## Live Offline PWA & Links
 - Live Offline Web Studio (PWA): https://xixihhhh.github.io/culldesk/
 - GitHub Repository: https://github.com/xixihhhh/culldesk
 - Releases & Tarballs: https://github.com/xixihhhh/culldesk/releases
-- Official CLI Tarball (v0.5.0): https://github.com/xixihhhh/culldesk/releases/download/v0.5.0/culldesk-0.5.0.tgz
+- Official CLI Tarball (v0.6.0): https://github.com/xixihhhh/culldesk/releases/download/v0.6.0/culldesk-0.6.0.tgz
 - Chinese Documentation: https://github.com/xixihhhh/culldesk/blob/main/README.zh-CN.md
 
 ## Core Capabilities
-- **Zero-WASM Camera RAW Embedded Preview Engine (`src/engine/raw-preview.ts`)**: Pure TypeScript binary parser extracting the largest full-size embedded JPEG preview and EXIF metadata (camera make/model, lens, focal length, aperture, shutter speed, ISO, orientation) in `<10ms` from Sony `.ARW`, Canon `.CR2`, Nikon `.NEF`, Adobe/Leica `.DNG` (IFD/SubIFD pointers + SOI `0xFFD8`..EOI `0xFFD9` fallback scanner), and Fujifilm `.RAF` (bytes `84..91`). Displays crisp `RAW` badges across burst stacks, filmstrip, stage, and 200% loupe.
-- **1-Click "Picked Batch ZIP Export" (`src/engine/zip-export.ts`)**: Zero-dependency local PKWARE ZIP generator bundling all Picked photos (choice of Original/RAW files or Slimmed WebP/JPEG resized exports) + Adobe Lightroom `.xmp` sidecars + structured `cull-manifest.json` in a single `.zip` download.
+- **Zero-WASM Camera RAW Embedded Preview Engine (`src/engine/raw-preview.ts`)**: Pure TypeScript `DataView` binary parser extracting the largest valid embedded JPEG preview (`0xFFD8..0xFFD9`) and EXIF metadata (camera make/model, lens, focal length, aperture, shutter speed, ISO, orientation) in `<10ms` from Sony `.ARW`, Canon `.CR2` & `.CR3` (ISOBMFF `ftyp`/`moov`/`uuid`/`PRVW`/`THMB`/`CMT1`/`CMT2`/`trak`), Nikon `.NEF`, Fujifilm `.RAF` (bytes `84..91`), Adobe/Leica `.DNG`, Olympus `.ORF`, Panasonic `.RW2`, and Pentax `.PEF` — preserving 1:1 original RAW filenames for sidecars and cleanup scripts.
+- **Multi-Catalog Sidecar Exporter (`src/engine/export-formats.ts`)**: Choose between **Lightroom Classic `.xmp`**, **Darktable `.xmp`** (`xmlns:darktable="http://darktable.sf.net/"`, `darktable:xmp_version="5"`, `<darktable:colorlabels>` RDF sequence), and **Capture One `.cos`** (`<SL Engine="1300">` XML with `<E K="Rating"/>` & `<E K="ColorTagIndex"/>`) in both the Export Studio UI and CLI (`--sidecar-format lightroom|darktable|captureone`).
+- **1-Click "Picked Batch ZIP Export" (`src/engine/zip-export.ts`)**: Zero-dependency local PKWARE ZIP generator bundling all Picked photos (choice of Original/RAW files or Slimmed WebP/JPEG resized exports) + selected catalog sidecars (`.xmp` / `.cos`) + structured `cull-manifest.json` in a single `.zip` download.
 - **Deterministic Local Computer Vision (`src/engine/`)**: 64-bit perceptual dHash + 48-bin RGB color histogram + EXIF timestamp burst clustering; subject/portrait eye-weighted Laplacian variance with directional motion-blur damping; Tenengrad Sobel edge crispness; 256-bin RGB+Luminance exposure audit.
 - **200% / 400% Synchronized Multi-Photo Eye Loupe**: Compare 2–4 burst frames side-by-side with 60fps locked sub-pixel panning, auto-snap to eyes/subject, and clickable mini-map insets.
 - **Real-Time Exposure Clipping Overlay ("Blinkies", `H`)**: Pixel-exact blown-highlight vermilion (`>=252`) and crushed-shadow steel-blue (`<=3`) overlay synchronized across both single view and 200% Sync Eye Loupe.
 - **EXIF Filter & Search Bar**: Filter local galleries by filename/notes query, Camera body, Lens, Aperture, Flag (`Pick/Reject/Unflagged/Crowns`), Star Rating (`1-5★`), and Sharpness threshold.
 - **Interactive 200% Before/After Storage Slimmer Split Preview**: Drag-compare Original vs live RAM-encoded WebP/JPEG at 200% with real PSNR (dB) and exact KB/% savings before batch exporting ZIPs.
-- **Non-Destructive Safe Triage**: Never deletes originals. Exports Adobe Lightroom `.xmp` sidecars, CSV/JSON optical audits, ZIP archives, and OS-native `move-rejects.sh` / `move-rejects.bat` cleanup scripts.
+- **Non-Destructive Safe Triage**: Never deletes originals. Exports Lightroom `.xmp`, Darktable `.xmp`, Capture One `.cos`, CSV/JSON optical audits, ZIP archives, and OS-native `move-rejects.sh` / `move-rejects.bat` cleanup scripts.
 - **Client-Side iPhone `.HEIC` / `.HEIF` Decoding (`src/engine/heic.ts`)**: Lazy-loaded pure-local bundled `libheif-js` WASM decoder (zero external CDN), preserving EXIF metadata with graceful fallback tips for unsupported HDR variants.
 - The network panel counts cross-origin resources observed by the browser. It cannot measure upload bytes. Files are processed locally.
-- **True Offline PWA, File Handling, Clipboard Paste & 390px Mobile UX**: Installable desktop/mobile PWA with `sw.js`, `file_handlers` (including `.arw`/`.cr2`/`.nef`/`.raf`/`.dng`/`.heic`), `Ctrl+V` paste, WebView guard, and touch-safe `<900px` bottom navigation.
+- **True Offline PWA, File Handling, Clipboard Paste & 390px Mobile UX**: Installable desktop/mobile PWA with `sw.js`, `file_handlers` (including `.arw`/`.cr2`/`.cr3`/`.nef`/`.raf`/`.dng`/`.orf`/`.rw2`/`.pef`/`.heic`), `Ctrl+V` paste, WebView guard, and touch-safe `<900px` bottom navigation.
 
 ## CLI Quickstart (Node.js >= 20)
-- `npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.5.0/culldesk-0.5.0.tgz culldesk demo ./sample-trip` — generate 12 realistic multi-burst JPEG samples
-- `npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.5.0/culldesk-0.5.0.tgz culldesk scan ./trip-photos/` — cluster bursts (JPEG/PNG/RAW), score sharpness & exposure locally
-- `npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.5.0/culldesk-0.5.0.tgz culldesk scan ./trip-photos/ --json ./audit.json --generate-script ./move-rejects.sh`
-- `npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.5.0/culldesk-0.5.0.tgz culldesk scan ./trip-photos/ --move-rejects ./trip-photos/_culldesk_rejects --dry-run`
+- `npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.6.0/culldesk-0.6.0.tgz culldesk demo ./sample-trip` — generate 12 realistic multi-burst JPEG samples
+- `npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.6.0/culldesk-0.6.0.tgz culldesk scan ./trip-photos/` — cluster bursts (JPEG/PNG/RAW including `.CR3`), score sharpness & exposure locally
+- `npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.6.0/culldesk-0.6.0.tgz culldesk scan ./trip-photos/ --sidecar-format darktable --xmp-dir ./sidecars` — export Darktable `.xmp` sidecars (`lightroom` | `darktable` | `captureone`)
+- `npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.6.0/culldesk-0.6.0.tgz culldesk scan ./trip-photos/ --json ./audit.json --generate-script ./move-rejects.sh`
+- `npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.6.0/culldesk-0.6.0.tgz culldesk scan ./trip-photos/ --move-rejects ./trip-photos/_culldesk_rejects --dry-run`
 
 ## Keyboard Shortcuts
 - `P` Pick · `X` Reject · `U` Clear · `1-5` Star Rating (`0` clears)

@@ -1,6 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { Command, InvalidArgumentError } from 'commander';
+import { APP_VERSION, parseSidecarFormat } from '../engine/export-formats';
 import {
   formatScanReportText,
   scanPhotoDirectory,
@@ -12,9 +13,9 @@ const program = new Command();
 program
   .name('culldesk')
   .description(
-    '100% local-first offline AI burst photo culler, Zero-WASM Camera RAW previewer (.ARW/.CR2/.NEF/.RAF/.DNG), sharpness analyzer, and safe reject-bin triage CLI.',
+    '100% local-first offline AI burst photo culler, Zero-WASM Camera RAW previewer (.ARW/.CR2/.CR3/.NEF/.RAF/.DNG/.ORF/.RW2/.PEF), multi-catalog sidecar exporter (Lightroom/Darktable/Capture One), sharpness analyzer, and safe reject-bin triage CLI.',
   )
-  .version('0.5.0');
+  .version(APP_VERSION);
 
 program
   .command('scan <dir>')
@@ -34,7 +35,15 @@ program
     return { ...prior, [name]: seconds };
   })
   .option('--sync-window <seconds>', 'Group different camera angles by time alone (default 1 with offsets)', Number)
-  .option('--xmp-dir <dir>', 'Write Lightroom XMP sidecars for all photos into a separate directory')
+  .option('--xmp-dir <dir>', 'Write catalog sidecars (.xmp or .cos) for all photos into a separate directory')
+  .option('--sidecar-dir <dir>', 'Alias of --xmp-dir: directory to write catalog sidecars into')
+  .option('--sidecar-format <format>', 'Catalog sidecar format: lightroom, darktable, or captureone (default: lightroom)', (value: string) => {
+    try {
+      return parseSidecarFormat(value);
+    } catch (err) {
+      throw new InvalidArgumentError(err instanceof Error ? err.message : String(err));
+    }
+  }, 'lightroom')
   .option('--pick-rating <stars>', 'Star rating for crown picks (0 to 5, default 5)', Number)
   .option('--pick-color <name>', 'XMP color for crown picks (Red, Yellow, Green, Blue or Purple)')
   .option('--format <type>', 'Output format: table or json', 'table')
@@ -50,6 +59,8 @@ program
         cameraOffsetsSec: opts.cameraOffset,
         syncWindowSec: opts.syncWindow,
         xmpDir: opts.xmpDir,
+        sidecarDir: opts.sidecarDir,
+        sidecarFormat: opts.sidecarFormat,
         pickRating: opts.pickRating,
         pickColor: opts.pickColor,
         maxHamming: Number(opts.burstThreshold) || 12,
@@ -85,7 +96,7 @@ program
     try {
       const files = writeDemoBurstDirectory(outDir);
       process.stdout.write(
-        `Generated ${files.length} realistic multi-burst JPEG samples in ${resolve(outDir)}\nRun: npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.5.0/culldesk-0.5.0.tgz culldesk scan ${outDir}\n`,
+        `Generated ${files.length} realistic multi-burst JPEG samples in ${resolve(outDir)}\nRun: npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v${APP_VERSION}/culldesk-${APP_VERSION}.tgz culldesk scan ${outDir}\n`,
       );
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);

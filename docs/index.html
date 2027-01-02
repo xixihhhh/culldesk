@@ -46,7 +46,7 @@
         "alternateName": "CullDesk 挑片台",
         "applicationCategory": "MultimediaApplication",
         "operatingSystem": "Web, macOS, Windows, Linux",
-        "softwareVersion": "0.5.0",
+        "softwareVersion": "0.6.0",
         "url": "https://xixihhhh.github.io/culldesk/",
         "downloadUrl": "https://github.com/xixihhhh/culldesk/releases",
         "license": "https://opensource.org/licenses/MIT",
@@ -58,10 +58,10 @@
           "priceCurrency": "USD"
         },
         "featureList": [
-          "Embedded JPEG previews for ARW, CR2, NEF, RAF and DNG, plus JPEG, PNG and WebP images",
+          "Embedded JPEG previews for ARW, CR2, CR3, NEF, RAF, DNG, ORF, RW2 and PEF, plus JPEG, PNG and WebP images",
           "Burst grouping and sharpness ranking with synchronized 200% and 400% inspection",
           "Per-camera EXIF clock offsets for matching different views of the same moment",
-          "Batch export of standard XMP rating and color label sidecars for Lightroom, Capture One and darktable workflows",
+          "Batch export of Lightroom Classic .xmp, Darktable .xmp and Capture One .cos rating and color label sidecars",
           "EXIF filters, exposure clipping warnings and ZIP export of selected originals",
           "Offline web app and local command-line scanner"
         ],
@@ -92,7 +92,7 @@
             "name": "Which photos can I preview?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "CullDesk reads embedded JPEG previews in ARW, CR2, NEF, RAF and DNG files. It also opens JPEG, PNG and WebP. RAW files need a usable embedded preview. Canon CR3 previews are not available yet. We’re collecting sample files from photographers."
+              "text": "CullDesk reads embedded JPEG previews in ARW, CR2, CR3, NEF, RAF, DNG, ORF, RW2 and PEF camera RAW files using pure TypeScript with zero WASM. It also opens JPEG, PNG, WebP and HEIC. RAW files need a usable embedded preview."
             }
           },
           {
@@ -110,7 +110,7 @@
             "name": "Can I use my ratings in Lightroom, Capture One or darktable?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Export standard XMP sidecars with stars and color labels. Back up existing edits, place each .xmp beside its matching original and read the metadata in your editor. Label names and import settings vary. We’re still collecting community samples for Capture One .cos and darktable-specific exports. Neither is available yet."
+              "text": "Choose Lightroom Classic .xmp, Darktable .xmp or Capture One .cos in the Export tab or with --sidecar-format in the CLI. Back up existing edits, place each sidecar beside its matching original RAW filename and read the metadata in your editor."
             }
           },
           {
@@ -128,7 +128,7 @@
             "name": "当前能预览哪些照片？",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "支持读取 ARW、CR2、NEF、RAF、DNG 内嵌的 JPEG 预览，也能直接打开 JPEG、PNG 和 WebP。RAW 文件需要有可用的内嵌预览图。Canon CR3 仍在收集社区样本，暂不支持。"
+              "text": "支持零 WASM 纯 TypeScript 读取 ARW、CR2、CR3、NEF、RAF、DNG、ORF、RW2 和 PEF 相机 RAW 内嵌 JPEG 预览，也能直接打开 JPEG、PNG、WebP 和 HEIC。RAW 文件需要包含可用的内嵌预览图。"
             }
           },
           {
@@ -146,7 +146,7 @@
             "name": "如何把星标和色标带到 Lightroom、Capture One 或 darktable？",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "导出通用 XMP 星标色标旁车文件，先备份已有编辑，再把同名 .xmp 放在原片旁，在修图软件里读取元数据。色标名称和导入设置会影响结果。Capture One 的 .cos 和 darktable 专用格式仍在收集社区样本，暂不支持导出。"
+              "text": "在导出面板或 CLI 的 --sidecar-format 中直接选择 Lightroom Classic .xmp、Darktable .xmp 或 Capture One .cos。先备份已有编辑，再将与原片同名的旁车文件放在原片旁，在修图软件里读取元数据即可。"
             }
           },
           {
@@ -240,11 +240,11 @@
             <h2>Frequently asked questions</h2>
             <dl>
               <dt>Which photos can I preview?</dt>
-              <dd>CullDesk reads embedded JPEG previews in ARW, CR2, NEF, RAF and DNG files. It also opens JPEG, PNG and WebP. RAW files need a usable embedded preview. Canon CR3 previews are not available yet. We’re collecting sample files from photographers.</dd>
+              <dd>CullDesk reads embedded JPEG previews in ARW, CR2, CR3, NEF, RAF, DNG, ORF, RW2 and PEF camera RAW files using pure TypeScript with zero WASM. It also opens JPEG, PNG, WebP and HEIC. RAW files need a usable embedded preview.</dd>
               <dt>How do I sync two camera clocks?</dt>
               <dd>Find the same moment in both sets of photos. If the second camera was 30 seconds fast, enter −30 seconds for it under Tune and select Sync bursts. The EXIF offset affects grouping and leaves the recorded time intact.</dd>
               <dt>Can I use my ratings in Lightroom, Capture One or darktable?</dt>
-              <dd>Export standard XMP sidecars with stars and color labels. Back up existing edits, place each .xmp beside its matching original and read the metadata in your editor. Label names and import settings vary. We’re still collecting community samples for Capture One .cos and darktable-specific exports. Neither is available yet.</dd>
+              <dd>Choose Lightroom Classic .xmp, Darktable .xmp or Capture One .cos in the Export tab or with --sidecar-format in the CLI. Back up existing edits, place each sidecar beside its matching original RAW filename and read the metadata in your editor.</dd>
               <dt>Do my photos leave my computer?</dt>
               <dd>No. CullDesk analyzes photos on your device and writes ratings to separate XMP files. Your originals stay unchanged. Once the app is cached, you can reopen it offline.</dd>
             </dl>
@@ -256,11 +256,11 @@
             <h2>常见问题</h2>
             <dl>
               <dt>当前能预览哪些照片？</dt>
-              <dd>支持读取 ARW、CR2、NEF、RAF、DNG 内嵌的 JPEG 预览，也能直接打开 JPEG、PNG 和 WebP。RAW 文件需要有可用的内嵌预览图。Canon CR3 仍在收集社区样本，暂不支持。</dd>
+              <dd>支持零 WASM 纯 TypeScript 读取 ARW、CR2、CR3、NEF、RAF、DNG、ORF、RW2 和 PEF 相机 RAW 内嵌 JPEG 预览，也能直接打开 JPEG、PNG、WebP 和 HEIC。RAW 文件需要包含可用的内嵌预览图。</dd>
               <dt>多机位 EXIF 时钟偏移怎么同步？</dt>
               <dd>找出两台相机拍到的同一瞬间。假如第二台快了 30 秒，在「参数」里给它填入 −30 秒，再点「校时分组」。校正只用于分组，照片里的拍摄时间保持不变。</dd>
               <dt>如何把星标和色标带到 Lightroom、Capture One 或 darktable？</dt>
-              <dd>导出通用 XMP 星标色标旁车文件，先备份已有编辑，再把同名 .xmp 放在原片旁，在修图软件里读取元数据。色标名称和导入设置会影响结果。Capture One 的 .cos 和 darktable 专用格式仍在收集社区样本，暂不支持导出。</dd>
+              <dd>在导出面板或 CLI 的 --sidecar-format 中直接选择 Lightroom Classic .xmp、Darktable .xmp 或 Capture One .cos。先备份已有编辑，再将与原片同名的旁车文件放在原片旁，在修图软件里读取元数据即可。</dd>
               <dt>照片会上传吗？</dt>
               <dd>不会。照片不出本地硬盘，浏览器在本机完成分析。XMP 旁车单独保存评分和色标，不改动原片。首次联网加载并缓存应用后，断网也能重新打开选片。</dd>
             </dl>

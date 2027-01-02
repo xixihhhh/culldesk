@@ -123,7 +123,7 @@ describe('PWA Manifest, Safe-Area, 404 & Service Worker Precaching Integrity', (
     expect(Object.keys(accept)).toContain('image/*');
     const allExts = Object.values(accept).flat();
     expect(allExts).toEqual(
-      expect.arrayContaining(['.heic', '.heif', '.arw', '.cr2', '.nef', '.raf', '.dng']),
+      expect.arrayContaining(['.heic', '.heif', '.arw', '.cr2', '.cr3', '.nef', '.raf', '.dng', '.orf', '.rw2', '.pef']),
     );
 
     const html = readFileSync(resolve(root, 'index.html'), 'utf8');

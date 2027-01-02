@@ -23,7 +23,18 @@
 
 **CullDesk（挑片台）** 是一款完全免费、开源、**可安装为本地离线桌面应用（PWA）**且**绝不上传任何私密照片到云端**的连拍挑片工具，定位为 **AfterShoot（$120/年）** 与 **Narrative Select（$180/年）** 的零成本开源平替。
 
-直接将旅行/人像照片文件夹（含 **相机 RAW `.ARW`/`.CR2`/`.NEF`/`.RAF`/`.DNG`** 零 WASM 秒解、**iPhone `.HEIC` / `.HEIF`** 本地 WASM 解码，以及 JPEG、PNG、WebP、AVIF）拖入浏览器（全部运算均在浏览器内存 + Web Worker 完成），或在终端运行 `npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.5.0/culldesk-0.5.0.tgz culldesk scan ./trip-photos/`，即可自动将连拍照片折叠为**连拍分组（Burst Stacks）**、通过光学锐度算法自动评选每组**最佳精选（Crown Pick #1）**、使用 **200% / 400% 多图同步眼部放大镜** 与 **实时曝光溢出斑马纹（`H`）** 0.5 秒揪出闭眼、跑焦与过曝，点击顶栏查看浏览器观测到的外部请求次数，按 **EXIF 机身/镜头/光圈/锐度** 精准筛选，并一键将全部入选照片（原图/RAW 或无损瘦身 WebP/JPEG）+ Lightroom `.xmp` + `cull-manifest.json` 打包为单个 `.zip` 下载。
+直接将旅行/人像照片文件夹（含 **相机 RAW `.ARW`/`.CR2`/`.CR3`/`.NEF`/`.RAF`/`.DNG`/`.ORF`/`.RW2`/`.PEF`** 零 WASM 秒解、**iPhone `.HEIC` / `.HEIF`** 本地 WASM 解码，以及 JPEG、PNG、WebP、AVIF）拖入浏览器（全部运算均在浏览器内存 + Web Worker 完成），或在终端运行 `npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.6.0/culldesk-0.6.0.tgz culldesk scan ./trip-photos/`，即可自动将连拍照片折叠为**连拍分组（Burst Stacks）**、通过光学锐度算法自动评选每组**最佳精选（Crown Pick #1）**、使用 **200% / 400% 多图同步眼部放大镜** 与 **实时曝光溢出斑马纹（`H`）** 0.5 秒揪出闭眼、跑焦与过曝，点击顶栏查看浏览器观测到的外部请求次数，按 **EXIF 机身/镜头/光圈/锐度** 精准筛选，并一键将全部入选照片（原图/RAW 或无损瘦身 WebP/JPEG）+ **Lightroom Classic `.xmp` / Darktable `.xmp` / Capture One `.cos`** 旁车文件 + `cull-manifest.json` 打包为单个 `.zip` 下载。
+
+## v0.6.0 佳能 `.CR3` RAW 预览与多图库旁车导出
+
+- **纯 TypeScript 相机 RAW 内嵌预览解析引擎升级（`src/engine/raw-preview.ts`）**：零外部运行依赖、零 WASM，新增 **佳能 `.CR3` ISOBMFF** 容器递归解析（`ftyp` `crx ` / `moov` / `uuid` / `PRVW` / `THMB` / `CMT1` / `CMT2` / `trak` 偏移表 + 安全 `mdat` 扫描），并同步支持 **奥林巴斯 `.ORF` / 松下 `.RW2` / 宾得 `.PEF`** 与 **`.ARW` / `.CR2` / `.NEF` / `.RAF` / `.DNG`**。严格校验 JPEG SOI（`0xFFD8`）与 EOI（`0xFFD9`）边界，自动挑选最大有效内嵌预览，保留原 RAW 文件名 1:1 对应导出旁车与清理脚本。
+- **多图库旁车导出（Lightroom Classic `.xmp` · Darktable `.xmp` · Capture One `.cos`）**：在「导出与瘦身」界面支持切换三种图库旁车格式并实时预览输出 XML/COS，同时 CLI 支持 `--sidecar-format lightroom|darktable|captureone`，自动映射保留/淘汰、星级与色标。
+
+```sh
+# 批量扫描 RAW 文件夹并按目标图库导出 Darktable .xmp 或 Capture One .cos 旁车
+npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.6.0/culldesk-0.6.0.tgz culldesk scan ./raw-shoot --sidecar-format darktable --xmp-dir ./darktable-sidecars
+npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.6.0/culldesk-0.6.0.tgz culldesk scan ./raw-shoot --sidecar-format captureone --xmp-dir ./captureone-cos
+```
 
 ## v0.5.0 多机位校时与星级色标
 
@@ -107,21 +118,26 @@ culldesk scan ./photos --camera-offset "Demo Lab#CAM1=0" --camera-offset "Demo L
 需要 Node.js >= 20：
 
 ```bash
-# 扫描本地照片文件夹（支持 JPEG / PNG / 相机 RAW），自动聚类连拍、计算锐度曝光并输出中文报告
-npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.5.0/culldesk-0.5.0.tgz culldesk scan ./trip-photos/ --lang zh
+# 扫描本地照片文件夹（支持 JPEG / PNG / 相机 RAW 含 .CR3），自动聚类连拍、计算锐度曝光并输出中文报告
+npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.6.0/culldesk-0.6.0.tgz culldesk scan ./trip-photos/ --lang zh
 
 # 一键生成 12 张 3 组连拍示例 JPEG 并立即体验 CLI 扫描
-npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.5.0/culldesk-0.5.0.tgz culldesk demo ./sample-trip
-npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.5.0/culldesk-0.5.0.tgz culldesk scan ./sample-trip --lang zh
+npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.6.0/culldesk-0.6.0.tgz culldesk demo ./sample-trip
+npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.6.0/culldesk-0.6.0.tgz culldesk scan ./sample-trip --lang zh
+
+# 导出 Lightroom Classic .xmp / Darktable .xmp / Capture One .cos 旁车文件
+npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.6.0/culldesk-0.6.0.tgz culldesk scan ./trip-photos/ --sidecar-format lightroom --xmp-dir ./sidecars-lr
+npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.6.0/culldesk-0.6.0.tgz culldesk scan ./trip-photos/ --sidecar-format darktable --xmp-dir ./sidecars-dt
+npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.6.0/culldesk-0.6.0.tgz culldesk scan ./trip-photos/ --sidecar-format captureone --xmp-dir ./sidecars-c1
 
 # 导出结构化 JSON 报告并生成安全移出废片脚本
-npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.5.0/culldesk-0.5.0.tgz culldesk scan ./trip-photos/ --json ./audit.json --generate-script ./move-rejects.sh
+npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.6.0/culldesk-0.6.0.tgz culldesk scan ./trip-photos/ --json ./audit.json --generate-script ./move-rejects.sh
 
 # 预览模式（dry-run）：查看将移入淘汰回收目录的文件清单但不改动磁盘
-npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.5.0/culldesk-0.5.0.tgz culldesk scan ./trip-photos/ --move-rejects ./trip-photos/_culldesk_rejects --dry-run
+npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.6.0/culldesk-0.6.0.tgz culldesk scan ./trip-photos/ --move-rejects ./trip-photos/_culldesk_rejects --dry-run
 
 # 执行非破坏性安全移出（所有组内最佳精选保留在原目录）
-npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.5.0/culldesk-0.5.0.tgz culldesk scan ./trip-photos/ --move-rejects ./trip-photos/_culldesk_rejects
+npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.6.0/culldesk-0.6.0.tgz culldesk scan ./trip-photos/ --move-rejects ./trip-photos/_culldesk_rejects
 ```
 
 ---
@@ -136,7 +152,7 @@ npm install
 npm run dev        # 启动本地暗房开发服务器
 npm run typecheck  # 严格 TypeScript 类型检查
 npm run build      # 构建 CLI (dist/) + 静态离线 Web 应用 (docs/)
-npm test           # 运行全部 76 项 Vitest 单元测试与 CLI 集成测试
+npm test           # 运行全部 108 项 Vitest 单元测试与 CLI 集成测试
 ```
 
 ## 开源协议

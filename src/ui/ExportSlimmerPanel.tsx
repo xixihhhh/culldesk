@@ -1,8 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  buildSidecars,
   generateAuditCsv,
   generateAuditJson,
-  buildXmpSidecars,
+  generateSidecarContent,
+  getSidecarExtension,
+  getSidecarFileName,
+  type SidecarFormat,
 } from '../engine/export-formats';
 import { clampSplitPosition } from '../engine/slimmer-preview';
 import {
@@ -35,6 +39,7 @@ interface ExportSlimmerPanelProps {
 
 export function ExportSlimmerPanel({ photos, stacks, mediaStore, locale, t }: ExportSlimmerPanelProps) {
   const [scriptFormat, setScriptFormat] = useState<'sh' | 'bat'>('sh');
+  const [sidecarFormat, setSidecarFormat] = useState<SidecarFormat>('lightroom');
   const [config, setConfig] = useState<SlimmerConfig>({
     format: 'image/webp',
     quality: 0.88,
@@ -164,15 +169,33 @@ export function ExportSlimmerPanel({ photos, stacks, mediaStore, locale, t }: Ex
     }
   };
 
+  const sidecarFormatLabel = useMemo(() => {
+    if (sidecarFormat === 'darktable') return t.sidecarDarktableLabel;
+    if (sidecarFormat === 'captureone') return t.sidecarCaptureOneLabel;
+    return t.sidecarLightroomLabel;
+  }, [sidecarFormat, t]);
+
+  const sidecarExt = getSidecarExtension(sidecarFormat);
+
+  const sidecarPreview = useMemo(() => {
+    if (!previewPhoto) return null;
+    return {
+      fileName: getSidecarFileName(previewPhoto.name, sidecarFormat),
+      content: generateSidecarContent(previewPhoto, sidecarFormat),
+    };
+  }, [previewPhoto, sidecarFormat]);
+
   const handleDownloadXmpZip = () => {
-    const entries = buildXmpSidecars(photos);
+    const entries = buildSidecars(photos, sidecarFormat);
     if (entries.length > 0) {
-      downloadFilesAsZip(entries, 'culldesk-lightroom-xmp.zip');
-      setStatusMessage(
-        locale === 'zh'
-          ? `已导出 ${entries.length} 个 Lightroom / Capture One 兼容 .xmp 附属文件包。`
-          : `Exported ${entries.length} Lightroom / Bridge .xmp sidecars.`,
-      );
+      const zipName =
+        sidecarFormat === 'captureone'
+          ? 'culldesk-captureone-cos.zip'
+          : sidecarFormat === 'darktable'
+            ? 'culldesk-darktable-xmp.zip'
+            : 'culldesk-lightroom-xmp.zip';
+      downloadFilesAsZip(entries, zipName);
+      setStatusMessage(t.sidecarExportedStatus(entries.length, sidecarFormatLabel));
     }
   };
 
@@ -207,13 +230,14 @@ export function ExportSlimmerPanel({ photos, stacks, mediaStore, locale, t }: Ex
         mode: batchZipMode,
         slimmerConfig: config,
         includeXmp: batchIncludeXmp,
+        sidecarFormat,
         includeManifest: batchIncludeManifest,
       });
       if (built) {
         const msg =
           locale === 'zh'
-            ? `已打包 ${built.fileName}：${built.manifest.summary.pickedCount} 张照片${batchIncludeXmp ? ` + ${built.manifest.summary.xmpCount} 个 .xmp` : ''}${batchIncludeManifest ? ' + cull-manifest.json' : ''}（${formatBytes(built.totalBytes)}）`
-            : `Packed ${built.fileName}: ${built.manifest.summary.pickedCount} picks${batchIncludeXmp ? ` + ${built.manifest.summary.xmpCount} .xmp` : ''}${batchIncludeManifest ? ' + cull-manifest.json' : ''} (${formatBytes(built.totalBytes)})`;
+            ? `已打包 ${built.fileName}：${built.manifest.summary.pickedCount} 张照片${batchIncludeXmp ? ` + ${built.manifest.summary.xmpCount} 个 ${sidecarExt}` : ''}${batchIncludeManifest ? ' + cull-manifest.json' : ''}（${formatBytes(built.totalBytes)}）`
+            : `Packed ${built.fileName}: ${built.manifest.summary.pickedCount} picks${batchIncludeXmp ? ` + ${built.manifest.summary.xmpCount} ${sidecarExt}` : ''}${batchIncludeManifest ? ' + cull-manifest.json' : ''} (${formatBytes(built.totalBytes)})`;
         setBatchZipSummary(msg);
         setStatusMessage(msg);
       }
@@ -306,7 +330,7 @@ export function ExportSlimmerPanel({ photos, stacks, mediaStore, locale, t }: Ex
                 checked={batchIncludeXmp}
                 onChange={(e) => setBatchIncludeXmp(e.target.checked)}
               />
-              <span className="mono">{t.batchZipIncludeXmp}</span>
+              <span className="mono">{t.batchZipIncludeSidecar(sidecarExt)}</span>
             </label>
             <label className="batch-zip-check">
               <input
@@ -545,10 +569,57 @@ export function ExportSlimmerPanel({ photos, stacks, mediaStore, locale, t }: Ex
 
           <div className="card-divider" />
 
+          <div className="sidecar-catalog-block" data-testid="sidecar-catalog-block">
+            <div className="sidecar-catalog-head">
+              <div>
+                <h4 className="sidecar-catalog-title">{t.sidecarCatalogTitle}</h4>
+                <p className="card-desc">{t.sidecarCatalogDesc}</p>
+              </div>
+            </div>
+
+            <div
+              className="seg-group sidecar-format-group"
+              role="group"
+              aria-label={t.sidecarCatalogTitle}
+              data-testid="sidecar-format-selector"
+            >
+              {(
+                [
+                  { id: 'lightroom', label: t.sidecarLightroomLabel },
+                  { id: 'darktable', label: t.sidecarDarktableLabel },
+                  { id: 'captureone', label: t.sidecarCaptureOneLabel },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  className={`seg-btn mono ${sidecarFormat === opt.id ? 'active' : ''}`}
+                  aria-pressed={sidecarFormat === opt.id}
+                  data-testid={`sidecar-format-${opt.id}`}
+                  onClick={() => setSidecarFormat(opt.id)}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+
+            {sidecarPreview && (
+              <div className="sidecar-preview-wrap">
+                <div className="sidecar-preview-bar mono">
+                  <span>{t.sidecarPreviewCaption}</span>
+                  <strong data-testid="sidecar-filename">{sidecarPreview.fileName}</strong>
+                </div>
+                <pre className="script-preview sidecar-preview mono" data-testid="sidecar-preview">
+                  {sidecarPreview.content}
+                </pre>
+              </div>
+            )}
+          </div>
+
           <div className="card-actions">
             <button type="button" className="btn-ghost" data-testid="export-all-xmp" onClick={handleDownloadXmpZip}>
               <IconDownload className="icon-14" />
-              <span>{locale === 'zh' ? `导出全部 ${photos.length} 份星级与色标 .xmp` : `Lightroom .xmp · All ${photos.length} photos`}</span>
+              <span>{t.sidecarExportAllAction(photos.length, sidecarFormatLabel)}</span>
             </button>
             <button type="button" className="btn-ghost" onClick={handleDownloadCsv}>
               <IconDownload className="icon-14" />

@@ -128,7 +128,7 @@ export interface ClipboardDataLike {
   files?: ArrayLike<File> | null;
 }
 
-const IMAGE_EXT_RE = /\.(jpe?g|png|webp|avif|gif|bmp|heic|heif|arw|cr2|nef|raf|dng)$/i;
+const IMAGE_EXT_RE = /\.(jpe?g|png|webp|avif|gif|bmp|heic|heif|arw|cr2|cr3|nef|raf|dng|orf|rw2|pef)$/i;
 
 export function isEditableEventTarget(target: EventTarget | null): boolean {
   if (!target || typeof target !== 'object') return false;

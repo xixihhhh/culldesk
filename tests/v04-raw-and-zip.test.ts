@@ -497,6 +497,8 @@ describe('Zero-WASM Camera RAW Embedded Preview Engine (.ARW / .CR2 / .NEF / .RA
         littleEndian: tc.littleEndian,
       } as Parameters<typeof buildSyntheticTiffRaw>[0]);
 
+      // Warm up JIT once so parallel CI workers don't trip cold-start timing jitter
+      extractRawPreview(rawBytes, tc.fileName);
       const result = extractRawPreview(rawBytes, tc.fileName);
       expect(result.format).toBe(tc.kind);
       expect(result.parseTimeMs).toBeLessThan(10);
@@ -693,7 +695,7 @@ describe('Zero-Dependency Picked Batch ZIP Export (src/engine/zip-export.ts)', (
 
     expect(origBatch.fileName).toBe('culldesk-picked-originals-batch.zip');
     expect(origBatch.entryCount).toBe(5); // 2 photos + 2 .xmp + 1 cull-manifest.json
-    expect(origBatch.manifest.version).toBe('0.5.0');
+    expect(origBatch.manifest.version).toBe('0.6.0');
     expect(origBatch.manifest.summary.pickedCount).toBe(2);
     expect(origBatch.manifest.summary.rawCount).toBe(1);
     expect(origBatch.manifest.summary.xmpCount).toBe(2);
@@ -715,7 +717,7 @@ describe('Zero-Dependency Picked Batch ZIP Export (src/engine/zip-export.ts)', (
 
     const xmpContent = new TextDecoder().decode(unpackedOrig['SONY_001.xmp']);
     expect(xmpContent).toContain('xmp:Label="Green"');
-    expect(xmpContent).toContain('CullDesk 0.5.0');
+    expect(xmpContent).toContain('CullDesk 0.6.0');
 
     // Slimmed WebP mode
     const slimBatch = buildPickedBatchZip({

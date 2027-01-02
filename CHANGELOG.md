@@ -4,6 +4,12 @@ All notable changes to **CullDesk (挑片台)** are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.0] - 2027-01-02
+
+### Added
+- **Pure-TS Canon `.CR3` ISOBMFF & Expanded Camera RAW Embedded JPEG Preview Extractor (`src/engine/raw-preview.ts`)**: Added Canon `.CR3` ISOBMFF container parsing (`ftyp` `crx `, recursive `moov` / `uuid` `85c0b687-...` & `eaf42b5e-...` / `PRVW` / `THMB` / `CMT1` / `CMT2` / `trak` `stco`/`co64`/`stsz` + bounded `mdat` fallback), Olympus `.ORF`, Panasonic `.RW2`, and Pentax `.PEF` support alongside `.ARW`, `.CR2`, `.NEF`, `.RAF`, and `.DNG`, with strict JPEG SOI (`0xFFD8`) & EOI (`0xFFD9`) validation, non-throwing `tryExtractRawPreview` structured outcomes, and 1:1 original RAW filename preservation across Web Studio, PWA `file_handlers`, and CLI.
+- **Multi-Catalog Sidecar Exporter (`Lightroom Classic .xmp` | `Darktable .xmp` | `Capture One .cos`)**: Extended `src/engine/export-formats.ts` and `src/engine/zip-export.ts` with `SidecarFormat = 'lightroom' | 'darktable' | 'captureone'`, emitting Darktable `darktable:xmp_version="5"` RDF/XML with `<darktable:colorlabels>` sequences and Capture One `<SL Engine="1300">` `.cos` XML with `<E K="Rating"/>` & `<E K="ColorTagIndex"/>`. Wired `--sidecar-format lightroom|darktable|captureone` into `culldesk scan` and added a bilingual Sidecar Catalog Format Selector with live sidecar preview in the Web Studio Export tab.
+
 ## [0.5.0] - 2026-12-27
 
 - Align EXIF capture times across cameras by model and body serial number, preserving subsecond timing and timezone offsets. Group alternate angles locally without editing originals.

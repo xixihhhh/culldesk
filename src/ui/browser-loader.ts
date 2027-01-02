@@ -2,6 +2,7 @@ import { analyzeImageBuffer, type WorkerAnalyzeResponse } from '../engine/analyz
 import { clusterIntoBursts } from '../engine/burst';
 import { computeClippingMask } from '../engine/clipping';
 import { parseImageExif } from '../engine/exif';
+import type { SidecarFormat } from '../engine/export-formats';
 import { decodeHeicBuffer, HeicDecodeError, isHeicFile } from '../engine/heic';
 import {
   extractRawPreview,
@@ -289,7 +290,7 @@ async function decodeFileToAnalysisCanvas(
   };
 }
 
-const IMAGE_EXT_RE = /\.(jpe?g|png|webp|avif|heic|heif|arw|cr2|nef|raf|dng)$/i;
+const IMAGE_EXT_RE = /\.(jpe?g|png|webp|avif|heic|heif|arw|cr2|cr3|nef|raf|dng|orf|rw2|pef)$/i;
 
 export interface LocalLoadWarning {
   fileName: string;
@@ -305,7 +306,7 @@ export function filterSupportedImageFiles(files: File[]): File[] {
 
 /**
  * Analyzes local browser files 100% inside local RAM + Web Worker (zero network uploads).
- * Supports JPEG, PNG, WebP, AVIF, Zero-WASM Camera RAW (.ARW/.CR2/.NEF/.RAF/.DNG), and local WASM-decoded iPhone HEIC/HEIF.
+ * Supports JPEG, PNG, WebP, AVIF, Zero-WASM Camera RAW (.ARW/.CR2/.CR3/.NEF/.RAF/.DNG/.ORF/.RW2/.PEF), and local WASM-decoded iPhone HEIC/HEIF.
  */
 export async function analyzeLocalFilesInBrowser(
   files: File[],
@@ -596,6 +597,7 @@ export async function exportPickedBatchZip(
     mode: 'original' | 'slimmed';
     slimmerConfig: SlimmerConfig;
     includeXmp?: boolean;
+    sidecarFormat?: SidecarFormat;
     includeManifest?: boolean;
   },
 ): Promise<PickedBatchZipResult | null> {
@@ -640,6 +642,7 @@ export async function exportPickedBatchZip(
     stacks,
     mode: options.mode,
     includeXmp: options.includeXmp ?? true,
+    sidecarFormat: options.sidecarFormat ?? 'lightroom',
     includeManifest: options.includeManifest ?? true,
     slimmerConfig: options.mode === 'slimmed' ? options.slimmerConfig : undefined,
   });

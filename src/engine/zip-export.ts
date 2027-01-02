@@ -1,4 +1,11 @@
-import { generateLightroomXmp, getXmpSidecarName, xmpColor, xmpRating } from './export-formats';
+import {
+  APP_VERSION,
+  generateSidecarContent,
+  getSidecarFileName,
+  xmpColor,
+  xmpRating,
+  type SidecarFormat,
+} from './export-formats';
 import type { BurstStack, PhotoRecord, SlimmerConfig } from './types';
 
 export interface ZipEntryInput {
@@ -43,10 +50,11 @@ export interface CullManifestEntry {
 
 export interface CullZipManifest {
   tool: 'CullDesk';
-  version: '0.5.0';
+  version: '0.6.0';
   mode: 'original' | 'slimmed';
   generatedAt: string;
   includeXmp: boolean;
+  sidecarFormat: SidecarFormat;
   slimmerConfig?: SlimmerConfig;
   summary: {
     pickedCount: number;
@@ -65,6 +73,7 @@ export interface PickedBatchZipOptions {
   stacks?: BurstStack[];
   mode: 'original' | 'slimmed';
   includeXmp?: boolean;
+  sidecarFormat?: SidecarFormat;
   includeManifest?: boolean;
   slimmerConfig?: SlimmerConfig;
   generatedAt?: string;
@@ -127,11 +136,16 @@ function sanitizeZipPath(rawName: string): string {
   return normalized || 'file.bin';
 }
 
-function makeUniqueEntryName(name: string, used: Set<string>, reserveXmp = false): string {
+function makeUniqueEntryName(
+  name: string,
+  used: Set<string>,
+  reserveSidecarFormat?: SidecarFormat,
+): string {
   const clean = sanitizeZipPath(name);
   const key = (value: string) => value.normalize('NFC').toLowerCase();
   const conflicts = (value: string) =>
-    used.has(key(value)) || (reserveXmp && used.has(key(getXmpSidecarName(value))));
+    used.has(key(value)) ||
+    (reserveSidecarFormat !== undefined && used.has(key(getSidecarFileName(value, reserveSidecarFormat))));
   if (!conflicts(clean)) {
     used.add(key(clean));
     return clean;
@@ -257,6 +271,7 @@ export function createZipArchive(entries: ZipEntryInput[]): Uint8Array {
  */
 export function buildPickedBatchZip(options: PickedBatchZipOptions): PickedBatchZipResult {
   const includeXmp = options.includeXmp ?? true;
+  const sidecarFormat: SidecarFormat = options.sidecarFormat ?? 'lightroom';
   const includeManifest = options.includeManifest ?? true;
   const generatedAt = options.generatedAt ?? new Date().toISOString();
   const encoder = new TextEncoder();
@@ -269,7 +284,11 @@ export function buildPickedBatchZip(options: PickedBatchZipOptions): PickedBatch
 
   for (const item of options.items) {
     // RAW and JPEG may have the same stem. Rename the photo together with its sidecar.
-    const exportedName = makeUniqueEntryName(item.fileName, usedNames, includeXmp);
+    const exportedName = makeUniqueEntryName(
+      item.fileName,
+      usedNames,
+      includeXmp ? sidecarFormat : undefined,
+    );
     const mtime = item.photo.lastModified > 0 ? new Date(item.photo.lastModified) : new Date(generatedAt);
 
     zipEntries.push({
@@ -280,11 +299,11 @@ export function buildPickedBatchZip(options: PickedBatchZipOptions): PickedBatch
 
     let xmpName: string | undefined;
     if (includeXmp) {
-      xmpName = makeUniqueEntryName(getXmpSidecarName(exportedName), usedNames);
-      const xmpXml = generateLightroomXmp(item.photo);
+      xmpName = makeUniqueEntryName(getSidecarFileName(exportedName, sidecarFormat), usedNames);
+      const sidecarXml = generateSidecarContent(item.photo, sidecarFormat);
       zipEntries.push({
         name: xmpName,
-        data: encoder.encode(xmpXml),
+        data: encoder.encode(sidecarXml),
         date: mtime,
       });
       xmpCount++;
@@ -334,10 +353,11 @@ export function buildPickedBatchZip(options: PickedBatchZipOptions): PickedBatch
 
   const manifest: CullZipManifest = {
     tool: 'CullDesk',
-    version: '0.5.0',
+    version: APP_VERSION,
     mode: options.mode,
     generatedAt,
     includeXmp,
+    sidecarFormat,
     slimmerConfig: options.mode === 'slimmed' ? options.slimmerConfig : undefined,
     summary: {
       pickedCount: manifestEntries.length,

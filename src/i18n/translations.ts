@@ -134,6 +134,15 @@ export interface Translations {
   batchZipPacking: string;
   batchZipZeroDepTag: string;
   rawContainerLabel: string;
+  sidecarCatalogTitle: string;
+  sidecarCatalogDesc: string;
+  sidecarLightroomLabel: string;
+  sidecarDarktableLabel: string;
+  sidecarCaptureOneLabel: string;
+  sidecarExportAllAction: (count: number, label: string) => string;
+  sidecarPreviewCaption: string;
+  sidecarExportedStatus: (count: number, label: string) => string;
+  batchZipIncludeSidecar: (ext: string) => string;
 }
 
 export const TRANSLATIONS: Record<Locale, Translations> = {
@@ -191,8 +200,8 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     focalCenter: 'Center Frame',
     storageSummary: 'SESSION TELEMETRY',
     estSavings: 'Est. Reclaimable',
-    dropHintTitle: 'Drop Local Photo Folder — JPEG / PNG / WebP / HEIC / RAW (.ARW .CR2 .NEF .RAF .DNG)',
-    dropHintSub: 'Zero-WASM Camera RAW preview parser + local WASM HEIC decoder + Web Worker sharpness engine — 100% RAM, zero cloud upload.',
+    dropHintTitle: 'Drop Local Photo Folder — JPEG / PNG / WebP / HEIC / RAW (.ARW .CR2 .CR3 .NEF .RAF .DNG)',
+    dropHintSub: 'Zero-WASM Camera RAW preview parser (TIFF + Canon CR3 ISOBMFF + Fuji RAF) + local WASM HEIC decoder + Web Worker sharpness engine — 100% RAM, zero cloud upload.',
     analyzingTitle: 'Analyzing Burst Stacks & Optical Sharpness…',
     analyzingSub: 'Computing 64-bit dHash, Laplacian variance, Tenengrad edges & exposure histograms locally',
     exportTitle: 'Non-Destructive Export & Smart Storage Slimmer',
@@ -277,15 +286,26 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       `Opened ${count} photo${count === 1 ? '' : 's'} via PWA File Handler (RAM only)`,
     batchZipTitle: '1-Click Picked Batch ZIP Export',
     batchZipSubtitle:
-      'Zero-dependency local ZIP packager bundling all Picked photos (Original files or Slimmed WebP/JPEG) + Adobe Lightroom .xmp sidecars + cull-manifest.json.',
+      'Zero-dependency local ZIP packager bundling all Picked photos (Original files or Slimmed WebP/JPEG) + Lightroom / Darktable .xmp or Capture One .cos sidecars + cull-manifest.json.',
     batchZipModeOriginal: 'Original Files',
     batchZipModeSlimmed: 'Slimmed WebP / JPEG',
-    batchZipIncludeXmp: 'Lightroom .xmp sidecars',
+    batchZipIncludeXmp: 'Catalog sidecars (.xmp / .cos)',
     batchZipIncludeManifest: 'cull-manifest.json',
     batchZipAction: (count: number) => `Export Picked Batch ZIP (${count})`,
     batchZipPacking: 'Packing Picked ZIP in RAM…',
     batchZipZeroDepTag: 'ZERO-DEP LOCAL ZIP',
     rawContainerLabel: 'Camera RAW',
+    sidecarCatalogTitle: 'Catalog Sidecar Format',
+    sidecarCatalogDesc:
+      'Export star ratings, Picks/Rejects, and color labels with 1:1 original RAW filenames for Lightroom Classic, Darktable, or Capture One.',
+    sidecarLightroomLabel: 'Lightroom Classic .xmp',
+    sidecarDarktableLabel: 'Darktable .xmp',
+    sidecarCaptureOneLabel: 'Capture One .cos',
+    sidecarExportAllAction: (count: number, label: string) => `Export All ${count} (${label})`,
+    sidecarPreviewCaption: 'Live sidecar preview',
+    sidecarExportedStatus: (count: number, label: string) =>
+      `Exported ${count} ${label} sidecar files.`,
+    batchZipIncludeSidecar: (ext: string) => `Catalog sidecars (${ext})`,
   },
   zh: {
     brandName: 'CullDesk 挑片台',
@@ -341,8 +361,8 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     focalCenter: '画面中心区',
     storageSummary: '本次挑片统计',
     estSavings: '预计可释放',
-    dropHintTitle: '拖入本地照片文件夹 · JPEG / PNG / WebP / HEIC / 相机 RAW (.ARW .CR2 .NEF .RAF .DNG)',
-    dropHintSub: '零 WASM 极速相机 RAW 内嵌预览解析 + 本地 HEIC 解码 + Web Worker 锐度评估，100% 本地内存运行，绝不上传原图。',
+    dropHintTitle: '拖入本地照片文件夹 · JPEG / PNG / WebP / HEIC / 相机 RAW (.ARW .CR2 .CR3 .NEF .RAF .DNG)',
+    dropHintSub: '零 WASM 极速相机 RAW 内嵌预览解析（TIFF + 佳能 CR3 ISOBMFF + 富士 RAF）+ 本地 HEIC 解码 + Web Worker 锐度评估，100% 本地内存运行，绝不上传原图。',
     analyzingTitle: '正在本地聚类连拍与计算光学锐度…',
     analyzingSub: '正在计算 64 位 dHash、拉普拉斯方差、Sobel 边缘清晰度与直方图',
     exportTitle: '无损安全导出与智能体积瘦身',
@@ -427,14 +447,25 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       `已通过系统文件关联打开 ${count} 张本地照片（零上传）`,
     batchZipTitle: '一键打包入选照片 (.zip)',
     batchZipSubtitle:
-      '零依赖纯本地 ZIP 打包引擎：一键将全部入选照片（支持保留原图/RAW 或导出无损瘦身 WebP/JPEG）+ Lightroom .xmp 附属文件 + cull-manifest.json 清单打成单个压缩包下载。',
+      '零依赖纯本地 ZIP 打包引擎：一键将全部入选照片（支持保留原图/RAW 或导出无损瘦身 WebP/JPEG）+ Lightroom / Darktable .xmp 或 Capture One .cos 附属文件 + cull-manifest.json 清单打成单个压缩包下载。',
     batchZipModeOriginal: '保留原文件 (含 RAW)',
     batchZipModeSlimmed: '无损瘦身 WebP / JPEG',
-    batchZipIncludeXmp: '附带 Lightroom .xmp',
+    batchZipIncludeXmp: '附带图库旁车 (.xmp / .cos)',
     batchZipIncludeManifest: '附带 cull-manifest.json',
     batchZipAction: (count: number) => `一键打包入选照片 (${count} 张) .zip`,
     batchZipPacking: '正在本地内存打包 ZIP…',
     batchZipZeroDepTag: '零依赖本地 ZIP',
     rawContainerLabel: '相机 RAW',
+    sidecarCatalogTitle: '图库旁车导出格式',
+    sidecarCatalogDesc:
+      '按原片文件名 1:1 对应导出星级、保留/淘汰与色标，支持 Lightroom Classic、Darktable 与 Capture One。',
+    sidecarLightroomLabel: 'Lightroom Classic .xmp',
+    sidecarDarktableLabel: 'Darktable .xmp',
+    sidecarCaptureOneLabel: 'Capture One .cos',
+    sidecarExportAllAction: (count: number, label: string) => `导出全部 ${count} 份 (${label})`,
+    sidecarPreviewCaption: '实时旁车预览',
+    sidecarExportedStatus: (count: number, label: string) =>
+      `已导出 ${count} 份 ${label} 旁车文件包。`,
+    batchZipIncludeSidecar: (ext: string) => `附带旁车文件 (${ext})`,
   },
 };

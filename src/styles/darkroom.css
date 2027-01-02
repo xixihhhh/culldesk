@@ -1837,6 +1837,7 @@ kbd,
 }
 
 .darkroom-card {
+  min-width: 0;
   padding: 16px;
   border-radius: 9px;
   background: var(--bg-panel);
@@ -1867,6 +1868,7 @@ kbd,
 
 .script-preview {
   margin: 0;
+  max-width: 100%;
   padding: 12px;
   border-radius: 6px;
   background: var(--bg-app);
@@ -2891,7 +2893,7 @@ kbd,
   }
 
   .export-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .export-scroll {
@@ -3062,5 +3064,96 @@ kbd,
   .batch-zip-cta {
     width: 100%;
     justify-content: center;
+  }
+}
+
+/* ==========================================================================
+   v0.6.0 — Multi-Catalog Sidecar Selector (.xmp / Darktable / Capture One .cos)
+   ========================================================================== */
+
+.sidecar-catalog-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+  min-width: 0;
+}
+
+.sidecar-catalog-title {
+  margin: 0 0 2px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.sidecar-format-group {
+  display: flex;
+  flex-wrap: wrap;
+  width: 100%;
+  max-width: 100%;
+}
+
+.sidecar-format-group .seg-btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.sidecar-preview-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.sidecar-preview-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.sidecar-preview-bar strong {
+  color: var(--crown);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidecar-preview {
+  max-height: 150px;
+  overflow: auto;
+  margin: 0;
+  font-size: 10.5px;
+  line-height: 1.45;
+  white-space: pre;
+}
+
+@media (max-width: 900px) {
+  .export-shell {
+    padding: 12px 10px 24px;
+  }
+
+  .export-header {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .export-kpi-row {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .sidecar-format-group {
+    flex-direction: column;
+  }
+
+  .sidecar-format-group .seg-btn {
+    width: 100%;
+    min-height: 36px;
   }
 }

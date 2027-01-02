@@ -11,7 +11,13 @@ import {
 import { basename, dirname, extname, join, resolve } from 'node:path';
 import jpeg from 'jpeg-js';
 import { PNG } from 'pngjs';
-import { buildXmpSidecars, xmpColor, xmpRating } from '../engine/export-formats';
+import {
+  buildSidecars,
+  parseSidecarFormat,
+  xmpColor,
+  xmpRating,
+  type SidecarFormat,
+} from '../engine/export-formats';
 import { XMP_COLORS, type XmpColor } from '../engine/types';
 import { cameraKey, clusterIntoBursts, extractBurstFeatures } from '../engine/burst';
 import { parseImageExif } from '../engine/exif';
@@ -21,7 +27,20 @@ import { generateSampleBurstFrames } from '../engine/samples';
 import { formatBytes, generateCleanupScript } from '../engine/triage';
 import type { BurstStack, PhotoExif, PhotoRecord, RawFormat, RawImageData } from '../engine/types';
 
-const SUPPORTED_EXTS = new Set(['.jpg', '.jpeg', '.png', '.arw', '.cr2', '.nef', '.raf', '.dng']);
+const SUPPORTED_EXTS = new Set([
+  '.jpg',
+  '.jpeg',
+  '.png',
+  '.arw',
+  '.cr2',
+  '.cr3',
+  '.nef',
+  '.raf',
+  '.dng',
+  '.orf',
+  '.rw2',
+  '.pef',
+]);
 
 export interface ScanOptions {
   recursive?: boolean;
@@ -30,6 +49,8 @@ export interface ScanOptions {
   cameraOffsetsSec?: Record<string, number>;
   syncWindowSec?: number;
   xmpDir?: string;
+  sidecarDir?: string;
+  sidecarFormat?: SidecarFormat | string;
   pickRating?: number;
   pickColor?: XmpColor;
   blurThreshold?: number;
@@ -49,6 +70,7 @@ export interface ScanReportPhoto {
   rating: number;
   colorLabel: XmpColor;
   xmpSidecar?: string;
+  sidecarPath?: string;
   sizeBytes: number;
   stackId: string;
   isCrownPick: boolean;
@@ -70,6 +92,7 @@ export interface ScanReportPhoto {
 export interface ScanReport {
   scannedDir: string;
   generatedAt: string;
+  sidecarFormat: SidecarFormat;
   summary: {
     totalPhotos: number;
     totalStacks: number;
@@ -206,6 +229,7 @@ export function scanPhotoDirectory(dirPath: string, options: ScanOptions = {}): 
   if (options.syncWindowSec !== undefined && !(options.syncWindowSec >= 0 && options.syncWindowSec <= 60)) {
     throw new Error('Sync window must be between 0 and 60 seconds.');
   }
+  const sidecarFormat = parseSidecarFormat(options.sidecarFormat);
   const files = collectImageFiles(resolvedDir, Boolean(options.recursive));
   const rawRecords: PhotoRecord[] = [];
 
@@ -258,11 +282,12 @@ export function scanPhotoDirectory(dirPath: string, options: ScanOptions = {}): 
     return { ...p, flag: 'unflagged' };
   });
 
+  const sidecarOutDir = options.sidecarDir ?? options.xmpDir;
   const xmpPaths = new Map<string, string>();
-  if (options.xmpDir) {
-    const sidecars = buildXmpSidecars(triaged);
+  if (sidecarOutDir) {
+    const sidecars = buildSidecars(triaged, sidecarFormat);
     for (const entry of sidecars) {
-      const destination = resolve(options.xmpDir, entry.name);
+      const destination = resolve(sidecarOutDir, entry.name);
       if (existsSync(destination)) throw new Error(`Sidecar already exists: ${destination}`);
       xmpPaths.set(entry.photoId, destination);
     }
@@ -317,6 +342,7 @@ export function scanPhotoDirectory(dirPath: string, options: ScanOptions = {}): 
   return {
     scannedDir: resolvedDir,
     generatedAt: new Date().toISOString(),
+    sidecarFormat,
     summary: {
       totalPhotos: triaged.length,
       totalStacks: stacks.length,
@@ -339,6 +365,7 @@ export function scanPhotoDirectory(dirPath: string, options: ScanOptions = {}): 
       rating: xmpRating(p),
       colorLabel: xmpColor(p),
       xmpSidecar: xmpPaths.get(p.id),
+      sidecarPath: xmpPaths.get(p.id),
       sizeBytes: p.sizeBytes,
       stackId: p.stackId,
       isCrownPick: p.isCrownPick,
@@ -367,7 +394,7 @@ export function scanPhotoDirectory(dirPath: string, options: ScanOptions = {}): 
 
 /**
  * Writes the realistic 12-photo / 3-burst-stack demo dataset as real JPEG files with
- * authentic burst timestamps so users can test `npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.5.0/culldesk-0.5.0.tgz culldesk scan <dir>` immediately.
+ * authentic burst timestamps so users can test `npx -y --package https://github.com/xixihhhh/culldesk/releases/download/v0.6.0/culldesk-0.6.0.tgz culldesk scan <dir>` immediately.
  */
 export function writeDemoBurstDirectory(outDir: string, width = 480, height = 320): string[] {
   const resolved = resolve(outDir);

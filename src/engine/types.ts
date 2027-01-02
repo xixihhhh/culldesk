@@ -6,7 +6,7 @@ export interface RawImageData {
 
 export type FlagStatus = 'pick' | 'reject' | 'unflagged';
 
-export type RawFormat = 'ARW' | 'CR2' | 'NEF' | 'RAF' | 'DNG' | 'RAW';
+export type RawFormat = 'ARW' | 'CR2' | 'CR3' | 'NEF' | 'RAF' | 'DNG' | 'ORF' | 'RW2' | 'PEF' | 'RAW';
 
 export type QualityIssue =
   | 'motion-blur'
